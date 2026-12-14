@@ -46,4 +46,4 @@ node dragon/verify.cjs
 node dragon/verify.cjs lite
 ```
 
-试玩版将轻量 GLB 置于 palm/art/yuxie.glb。palm/arrival.js 替换了捞月后出桥的演出，手掌上的幼龙仍使用前一版网格。光标移动控制回礼阶段的抬头与偏转。Android Spatial 1.2 和 Unity 不随本次改动更新。
+试玩版将轻量 GLB 置于 palm/art/yuxie.glb。palm/arrival.js 替换了捞月后出桥的演出，手掌上的幼龙仍使用前一版网格。光标移动控制回礼阶段的抬头与偏转。Android Spatial 1.3 也从同一份轻量 GLB 播放出桥动作，回礼阶段按时间播放，未移植光标互动。Unity 版本未更新。

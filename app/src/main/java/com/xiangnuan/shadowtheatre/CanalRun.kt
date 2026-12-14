@@ -122,7 +122,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             Act.MOON -> if(!active){
                 x*=1f-follow;y+=(-.158f-y)*follow
             }
-            Act.RETURN -> if(age>5.3f)enter(Act.DONE,Cue.Catch)
+            Act.RETURN -> if(age>FlightPose.LENGTH)enter(Act.DONE,Cue.Catch)
             Act.DONE -> Unit
         }
     }

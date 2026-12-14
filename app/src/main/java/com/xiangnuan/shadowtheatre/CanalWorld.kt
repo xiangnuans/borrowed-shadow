@@ -1,6 +1,8 @@
 package com.xiangnuan.shadowtheatre
 
 import android.content.Context
+import android.util.Log
+import com.pico.spatial.core.ecs.animation.AnimationPlaybackController
 import com.pico.spatial.core.ecs.*
 import com.pico.spatial.core.ecs.resource.*
 import com.pico.spatial.core.math.Color4
@@ -67,6 +69,66 @@ internal class CanalWorld(context:Context){
     }
     private val dark=wash(.013f,.004f,.002f,.77f)
     private val candle=wash(1f,.40f,.038f,.39f)
+    private val finale=canal.child()
+    private val guest=finale.child().turn(y=-27f)
+
+    // The river scenery has baked colour. Only the skinned PBR actor receives these lights.
+    init {
+        fun light(color:Int,lux:Float,tilt:Float,yaw:Float){
+            finale.child().turn(tilt,yaw).components.set(DirectionalLightComponent(pigment(color),lux,false))
+        }
+        light(0xffdfb9, 910f, -36f, 28f)
+        light(0xaedffa, 440f, -19f, -54f)
+        light(0xffbb74, 960f, -35f, 149f)
+        finale.child().at(.19f,-.09f,.21f).components.set(PointLightComponent(pigment(0xffaf60),64f,.64f))
+    }
+    private val rig=try {
+        context.assets.open("yuxie.glb").use { stream ->
+            Entity.load(stream, ModelFormat.GLTF)
+        }.also {
+            guest.addChild(it)
+            Log.i("Yuxie","Loaded clips="+it.getAnimationResources().size)
+        }
+    } catch (error:Exception) {
+        Log.e("Yuxie","Could not load the embedded model",error)
+        null
+    }
+    private var motion:AnimationPlaybackController?=null
+    private var loggedPose=-1
+
+    private fun presentDragon(elapsed:Float){
+        if (elapsed<0f){
+            guest.at(0f,-9f,0f)
+            motion?.let{it.stop(); it.close()}
+            motion=null
+            loggedPose=-1
+            return
+        }
+        if (rig==null || (motion==null && rig.getAnimationResources().isEmpty())) {
+            val k=smooth(elapsed/3f)
+            dragon.at(.08f*k,.11f+.08f*k,-1f+k).size(.08f+.92f*k)
+            head.turn(z=7f*sin(elapsed*3f))
+            return
+        }
+        val controller=motion?:run{
+            val actor=checkNotNull(rig)
+            val clips=actor.getAnimationResources()
+            Log.i("Yuxie","clips="+clips.size+" skins="+actor.findSkinnedMeshEntity(true).size)
+            actor.playAnimation(clips.first()).also{
+                it.pause()
+                Log.i("Yuxie","duration="+it.getDuration())
+                motion=it
+            }
+        }
+        val pose=FlightPose.at(elapsed)
+        controller.setTime(controller.getDuration()*pose.phase)
+        guest.at(pose.x,pose.y,pose.z).size(pose.scale)
+        if(elapsed.toInt()!=loggedPose && elapsed<9f){
+            loggedPose=elapsed.toInt()
+            Log.i("Yuxie","tick=$loggedPose time="+controller.getTime())
+        }
+    }
+
     private val dragon=space.child()
     private val head=part(dragon,"head")
     private val jaw=part(head,"jaw").at(.042f,-.013f,0f)
@@ -210,6 +272,10 @@ internal class CanalWorld(context:Context){
         space.turn(y=angle)
         if(last!=r.act){
             last=r.act
+            if(!afloat)presentDragon(-1f)
+            room.enabled = !afloat
+            canal.enabled = afloat
+            finale.enabled = r.act>=Act.RETURN
             room.at(0f,if(afloat)-10f else 0f,0f)
             canal.at(0f,if(afloat)0f else -10f,0f)
         }
@@ -259,22 +325,10 @@ internal class CanalWorld(context:Context){
             }
             target.at(.011f,if(r.act==Act.MOON).427f else -9f,.03f).size(1.23f+.11f*sin(5*t))
             reflection.at(0f,if(r.act==Act.MOON)-.19f else -9f,.03f).size(1.53f+.34f*sin(4*t))
-            if(flying || r.act==Act.DONE){
-                // Hold the face close enough to see the blink and the paw salute.
-                val elapsed=if(flying)age else age+5.3f
-                val k=smooth(elapsed/3.85f)
-                val wave=sin(k*PI.toFloat())
-                val hello=smooth((elapsed-3.45f)/.7f)
-                val nod=sin((elapsed-3.9f).coerceIn(0f,1f)*PI.toFloat())
-                dragon.at(.094f*k-.248f*wave,.02f+.179f*k+.108f*wave+.008f*sin(t*3)-.028f*nod,-1.48f+1.5f*k)
-                    .turn(y=-40f+25f*k,z=13f*wave-6f*nod).size(.095f+1.005f*k)
-                head.at(0f,0f,0f).turn(3f,-7f-21f*hello,6f*sin(t*2)-12f*nod)
-                eyes.size(1f,if(nod>.87f || t%4f<.14f).09f else 1f,1f)
-                jaw.turn(z=-9f+5f*sin(t*4))
-                paw.turn(z=23f+hello*(19f+16f*sin(elapsed*7)))
-            }else dragon.at(0f,-8f,0f)
+            dragon.at(0f,-8f,0f)
+            val elapsed=if(flying)age else if(r.act==Act.DONE)age+FlightPose.LENGTH else -1f
+            if(elapsed>=0f)presentDragon(elapsed)
             skyLamps.forEachIndexed{i,e->
-                val elapsed=if(flying)age else if(r.act==Act.DONE)age+5.3f else -1f
                 val u=elapsed-(i*7%31)*.084f
                 e.at(.98f*sin(i*47.2f)+.03f*sin(t+i),if(u<0)-6f else -.15f+(u*(.093f+.009f*(i%7)))%1.4f,
                     -.3f-(i%5)*.21f).turn(y=t*22f+i*39,z=5f*cos(t+i))

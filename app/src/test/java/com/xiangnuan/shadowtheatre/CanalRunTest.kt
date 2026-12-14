@@ -57,7 +57,7 @@ class CanalRunTest {
             r.aim(.25f,.26f,0f);r.release();r.waitSteps(100)
             assertEquals(Act.MOON,r.act)
             assertEquals(-.158f,r.y,.002f)
-            r.aim(0f,.26f,0f);r.waitSteps(500)
+            r.aim(0f,.26f,0f);r.waitSteps(550)
             assertEquals(Act.DONE,r.act)
             r.reset();assertEquals(Act.TEASE,r.act);assertEquals(0,r.lit)
         }

@@ -8,6 +8,8 @@ internal data class Mooring(val x: Float, val z: Float)
 internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     var act = Act.TEASE
         private set
+    var beat=ButterflyBeat()
+        private set
     var age = 0f
     var time = 0f
     var x = .10f
@@ -66,6 +68,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     }
     private fun setPearl(a:Float,b:Float,c:Float){x=a;y=b;z=c}
     fun reset(){
+        beat=ButterflyBeat()
         escapeFrom=null; shoalX=0f; shoalY=0f; shoalZ=0f
         dipped=false; bite=false; ripples=0; startled=0f
         flightTime=0f; leapTime=0f; gaze=0f; facingPearl=0f; angle=0f
@@ -85,6 +88,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             Act.STOLEN -> {
                 tension=(tension + (.9f*dx-dy+dz)/.18f).coerceIn(0f,1f)
                 if(tension>=.999f){
+                    beat.reclaimed(this)
                     setPearl(-.05f,0f,0f)
                     enter(Act.TEA,Cue.Catch)
                 }
@@ -127,6 +131,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     }
     fun tick(dt:Float){
         time+=dt;age+=dt
+        if(act<Act.BOAT)beat.tick(this,dt,cue)
         val follow=1f-exp(-dt*7f)
         if(act>=Act.RETURN)flightTime+=dt
         if(act>=Act.LEAP)leapTime+=dt
@@ -142,7 +147,10 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         }
         when(act){
             Act.TEASE -> {
-                val close=hypot(x+.065f,y-.033f)<.078f&&abs(z)<.09f
+                if(beat.atCup && inCup()){
+                    serve();return
+                }
+                val close=beat.sinceMiss>.59f && hypot(x+.065f,y-.033f)<.078f&&abs(z)<.09f
                 tension=(tension+dt*(if(close)1.45f else -3f)).coerceIn(0f,1f)
                 if(tension==1f){
                     markX=x;markY=y;markZ=z
@@ -153,7 +161,10 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             }
             Act.POUNCE -> if(age>.53f){
                 if(hypot(hypot(x-markX,y-markY),z-markZ)>.079f){
-                    misses++;enter(Act.TEASE,Cue.Sneeze)
+                    // Keep the real hand attached through a successful feint.
+                    misses++
+                    act=Act.TEASE;age=0f;tension=0f
+                    beat.flinch()
                 }else enter(Act.STOLEN,Cue.Lock)
             }
             Act.STOLEN -> {
@@ -161,11 +172,14 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
                 setPearl(markX+(.07f-markX)*k+.1f*tension,
                     markY+(.148f-markY)*k-.084f*tension,markZ*(1-k)+.045f*tension)
             }
-            Act.TEA -> if(hypot(x-.232f,y+.118f)<.072f&&abs(z)<.098f){
-                setPearl(.232f,-.118f,0f);enter(Act.CROSS,Cue.Drop)
-            }
-            Act.CROSS -> if(age>1.6f){
-                setPearl(0f,-.102f,.06f);enter(Act.BOAT,Cue.Replay)
+            Act.TEA -> if(inCup())serve()
+            Act.CROSS -> {
+                val tide=TeaTide(age)
+                val settle=(age/.22f).coerceIn(0f,1f).let{it*it*(3-2*it)}
+                setPearl(markX+(tide.x-markX)*settle,markY+(tide.pearlY-markY)*settle,
+                    markZ+(tide.z-markZ)*settle)
+                if(age-dt<.72f && age>=.72f)cue(Cue.Borrow)
+                if(age>=TeaTide.LENGTH)enter(Act.BOAT,Cue.Replay)
             }
             Act.BOAT -> {
                 val dx=x-boatX;val dz=z-boatZ
@@ -208,9 +222,19 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             Act.DONE -> Unit
         }
     }
+    private fun inCup()=hypot(x-.232f,y+.118f)<.072f && abs(z)<.098f
+    private fun serve(){
+        markX=x;markY=y;markZ=z
+        enter(Act.CROSS,Cue.Drop)
+    }
     val hint:String get()=when(act){
-        Act.TEASE -> if(misses>0)"扑空了，再逗逗它" else "捏住龙珠 · 靠近鼻尖"
-        Act.POUNCE -> "快躲"
+        Act.TEASE -> when{
+            beat.sinceMiss<1.28f -> ""
+            tension>.48f -> "它盯上了…"
+            beat.atCup -> "带蝶入盏"
+            else -> "捏珠靠近鼻尖"
+        }
+        Act.POUNCE -> "快躲！"
         Act.STOLEN -> "重新捏珠 · 向右下方拽"
         Act.TEA -> "将龙珠放入茶盏"
         Act.CROSS -> ""

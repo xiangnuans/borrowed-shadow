@@ -12,8 +12,8 @@ android {
         applicationId = "com.xiangnuan.shadowtheatre"
         minSdk = 35
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters.add("arm64-v8a") }
@@ -64,12 +64,3 @@ configurations.all {
         exclude("androidx.compose.foundation", "foundation")
     }
 }
-
-// Keep one rig file for the desktop game and headset build.
-val canalAssets = layout.buildDirectory.dir("generated/canalAssets")
-val stageCanalAssets by tasks.registering(Sync::class) {
-    from(rootProject.file("palm/art/yuxie.glb"))
-    into(canalAssets)
-}
-android.sourceSets.getByName("main").assets.srcDir(canalAssets)
-tasks.named("preBuild") { dependsOn(stageCanalAssets) }

@@ -5,7 +5,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 internal enum class Scene { Ready, Saved, Playing, Missed, Caught }
-internal enum class Cue { Borrow, Bite, Sneeze, Saved, Replay, Guard, Near, Lock, Drop, Retry, Catch, Follow, Bank, Lantern, Harbour }
+internal enum class Cue { Borrow, Bite, Sneeze, Saved, Replay, Guard, Near, Lock, Drop, Retry, Catch, Follow, Bank, Lantern, Harbour, Flutter }
 internal data class Point(val x: Float, val y: Float) {
     fun mix(other: Point, fraction: Float) =
         Point(x + (other.x - x) * fraction, y + (other.y - y) * fraction)

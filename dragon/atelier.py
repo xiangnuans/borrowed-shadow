@@ -6,9 +6,10 @@ from pathlib import Path
 from collections import defaultdict
 args=sys.argv[sys.argv.index('--')+1:]
 mode=args[0]
-lite=mode=="lite"
+prologue=mode=="prologue"
+lite=mode in ("lite","prologue")
 root=Path(__file__).resolve().parents[1]
-out=root/'evidence/loong'
+out=root/('evidence/spark' if prologue else 'evidence/loong')
 out.mkdir(parents=True,exist_ok=True)
 random.seed(287)
 rand=random.random
@@ -192,9 +193,10 @@ for s,side in [(-1,'R'),(1,'L')]:
     brow=bone('Brow.'+side,(.635,.39*s,.208),(.12,.63*s,.425),head)
     egg(.556,.408,.109,.244,.127,.183,coal,lid,.22,-.25)
     egg(.615,.454,.111,.167,.112,.145,horn,lid,.1,-.25,26)
-    egg(.666,.506,.104,.112,.076,.114,amber,eye,.16,-.43,24)
+    egg(.666,.506,.104,.131 if prologue else .112,.077,.114,amber,eye,.16,-.43,24)
     egg(.702,.567,.105,.032,.018,.102,coal,eye,-.07,-.5)
-    egg(.735,.577,.145,.021,.021,.021,catch,eye)
+    glow=.033 if prologue else .021
+    egg(.735,.583 if prologue else .577,.145,glow,glow,glow,catch,eye)
     egg(.666,.584,.118,.007,.009,.008,catch,eye)
     line([(.32,.489,.174,.019),(.517,.544,.223,.071),(.642,.561,.208,.058),(.749,.539,.154,.046),(.87,.377,.089,.005)],skin,brow)
     line([(.254,.501,.171,.021),(.475,.572,.243,.042),(.621,.59,.231,.041),(.76,.532,.167,.032),(.90,.368,.108,.002)],gold,brow)
@@ -231,6 +233,27 @@ for s,side in [(-1,'R'),(1,'L')]:
     line([(-.117,.399,.102,.075),(-.426,.673,.137,.255),(-.814,.728,.23,.193),(-1.22,.796,.568,.004)],jade[1],ear,16,6,.42)
     line([(-.178,.512,.083,.028),(-.47,.747,.14,.133),(-.779,.787,.224,.145),(-1.165,.814,.504,.004)],horn,ear,12,4,.38)
     line([(-.038,.408,.207,.037),(-.463,.679,.362,.058),(-.948,.773,.425,.031),(-1.222,.796,.569,.001)],gold,ear)
+    if prologue:
+        # Layered cheek plates follow the cheekbone. Raised gilt trim catches
+        # the moving pearl light at a grazing angle.
+        for j in range(7):
+            x=.61-j*.117
+            y=.49+.069*sin(pi*j/7)
+            z=-.065-.018*j
+            egg(x,y,z,.156,.067,.092,jade[(j+1)%6],head,-.25,-.24)
+            line([(x+.112,y+.037,z-.033,.003),(x+.03,y+.068,z-.074,.012),
+                  (x-.081,y+.059,z-.065,.009),(x-.15,y+.041,z-.019,.002)],gold,head,7)
+        for j in range(6):
+            f=j/5
+            line([(.712,.488,.196,.015),(.55,.575,.269+f*.04,.043),
+                  (.25,.61,.332+f*.14,.051),(-.06,.64,.426+f*.18,.039),
+                  (-.40-f*.26,.66,.497+f*.20,.021),(-.67-f*.37,.69,.70+f*.25,.001)],
+                  gold if j%2==0 else buff,brow)
+        for j in range(13):
+            a=j/12
+            line([(.26,.515,.12-a*.245,.019),(-.035,.61,.055-a*.34,.061),
+                  (-.436,.648,.173-a*.49,.037),(-.759-a*.32,.675,.226-a*.71,.001)],
+                  red[j%6],head)
     section='03   |   角枝'
     line([(.157,.316,.34,.177),(-.04,.4,.658,.153),(-.385,.498,.913,.123),(-.805,.627,1.032,.091),(-1.28,.733,1.163,.064),(-1.63,.794,1.407,.041),(-1.75,.84,1.671,.002)],horn,head,18,7)
     line([(-.325,.488,.859,.104),(-.54,.501,1.202,.07),(-.728,.524,1.394,.04),(-.82,.55,1.597,.001)],horn,head,14,5)
@@ -306,11 +329,15 @@ for key,g in batches.items():
         # Store the carved colours at face corners, so neighbouring sections
         # share just two finishes. No external textures or atlas seams.
         colors=mesh.color_attributes.new(name='Enamel',type='FLOAT_COLOR',domain='CORNER')
-        for mat in [material("Jade","FFFFFF",.23,.39),material("Copper","FFFFFF",.68,.30)]:
+        finishes=[material("Jade","FFFFFF",.23,.39),material("Copper","FFFFFF",.68,.30)]
+        if prologue:
+            finishes += [material("Honey","FFFFFF",.21,.24,lit=.36), material("Spark","FFFFFF",.04,.22,lit=2.0)]
+            finishes[2].node_tree.nodes.get('Principled BSDF').inputs['Emission Color'].default_value=rgb("FFA029")
+        for mat in finishes:
             t=mat.node_tree;v=t.nodes.new('ShaderNodeVertexColor');v.layer_name=colors.name
             t.links.new(v.outputs['Color'],t.nodes.get('Principled BSDF').inputs['Base Color'])
             mesh.materials.append(mat)
-        mesh.polygons.foreach_set('material_index',[int(m.metallic>.5) for m in g.m])
+        mesh.polygons.foreach_set('material_index',[2 if prologue and m==amber else 3 if prologue and m==catch else int(m.metallic>.5) for m in g.m])
         for poly,m in zip(mesh.polygons,g.m):
             for j in poly.loop_indices:colors.data[j].color=m.diffuse_color
     else:
@@ -385,6 +412,9 @@ for f in list(range(1,145,2))+[144]:
             turn(k+'.Upper',rot(s*.17,-.208*sin(phase)-.52*reach+.28*(1-rush),0),f)
             turn(k+'.Lower',rot(y=.274*sin(phase+.9)-.294*reach),f)
             turn(k+'.Palm',rot(s*.2,.21+.24*cos(phase)+.31*reach),f)
+if prologue:
+    extra=root/'dragon/prologue.py'
+    exec(compile(extra.read_text(),str(extra),'exec'))
 dragon.animation_data.action.name='01   |   破雾 · 悬停 · 回眸 · 颔首'
 for f,n in [(1,'入场'),(49,'收势'),(80,'看向你'),(95,'眨眼与点头'),(119,'收爪')]:scene.timeline_markers.new(n,frame=f)
 world=bpy.data.worlds.new('青黛');world.use_nodes=True;scene.world=world
@@ -439,10 +469,10 @@ def render(frame,name,width,samples):
 if mode=='check':
     for f in args[1:]:render(int(f),'p'+f,832,3)
 
-if mode in ('release','lite'):
+if mode in ('release','lite','prologue'):
     scene.frame_set(57)
     scene.render.resolution_x=1920;scene.render.resolution_y=1080;scene.cycles.samples=24
-    if not lite:bpy.ops.wm.save_as_mainfile(filepath=str(out/'Yuxie.blend'),compress=True)
+    if not lite or prologue:bpy.ops.wm.save_as_mainfile(filepath=str(out/'Yuxie.blend'),compress=True)
     dragon.select_set(True)
     for mesh in art.objects:mesh.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(out/('Yuxie-lite.glb' if lite else 'Yuxie.glb')),export_format='GLB',use_selection=True,

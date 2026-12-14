@@ -18,7 +18,7 @@ class CanalRunTest {
         assertEquals(Act.TEA,act)
     }
     private fun CanalRun.sail(){
-        recover();aim(.232f,-.118f,0f);waitSteps(160)
+        recover();aim(.232f,-.118f,0f);waitSteps(360)
         assertEquals(Act.BOAT,act)
     }
     @Test fun dodgeAndLooseGrip(){

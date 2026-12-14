@@ -52,7 +52,9 @@ async function run(){
    const el=!water?max(0,1-v/edge)*.893:j===0?.879:v<.125?.642-.923*(v-.048):max(0,.571*(edge-v)/(edge-.125))
    for(let i=0;i<=80;i++){
     const u=i/80,rim=max(0,(Math.abs(u-.5)-.435)/.065),a=(u-.5)*(water?1.68:1.53)+Math.sign(u-.5)*.52*rim*rim
-    vtx.push(dist*sin(a),(water?-.201:-.209)+back*el,.94-dist*cos(a));uv.push(u,1-v)
+    // Fit the same moon and bridge within the fixed square desktop viewport.
+    const elevation=water ? (j===0?.84:v<.125 ? .428-.91*(v-.081) : .388*max(0,(edge-v)/(edge-.125))) : el
+    vtx.push(dist*sin(a),(water?-.201:-.209)+back*elevation,.94-dist*cos(a));uv.push(u,1-v)
     if(i<80&&j<42&&(!section||section===1&&j<18&&i<40||section===2&&j<18&&i>=40||section===3&&j>=18)){let n=j*81+i;idx.push(n,n+81,n+1,n+1,n+81,n+82)}
    }
   }

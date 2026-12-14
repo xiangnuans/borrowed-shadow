@@ -1,9 +1,9 @@
 const fs=require('fs')
-module.exports=async page=>{
+module.exports=async (page,patch=false)=>{
  await page.reload();await page.waitForFunction(()=>window.preview)
  const out='../evidence/canal/playback'
  fs.mkdirSync(out,{recursive:true})
- await page.evaluate(()=>{
+ await page.evaluate(patch=>{
   const c=document.createElement('canvas')
   c.width=1280;c.height=720
   const p=c.getContext('2d'),g=window.preview
@@ -49,18 +49,20 @@ module.exports=async page=>{
     g.aim(x+lerp(0,140,r/.77),y-lerp(0,48,r/.77)-lerp(0,221,(r-.8)/.31))
     if(r>1.12)g.up()
    }
-   g.advance(dt);g.render()
+   g.advance(dt)
+   if(patch&&(index<329||index>385)){t+=dt;index++;return null}
+   g.render()
    for(const id of ['room','gl','fx'])p.drawImage(document.getElementById(id),0,0)
    p.save();p.fillStyle='#fff1c9';p.shadowColor='black';p.shadowBlur=6;p.textAlign='center';p.font='17px STSong, serif'
    p.fillText(document.querySelector('p').textContent,640,684);p.restore()
    t+=dt;index++
    return c.toDataURL('image/jpeg',.94).split(',')[1]
   }
- })
+ },patch)
  for(let i=0;i<24*33;i++){
   const data=await page.evaluate(()=>frame())
-  fs.writeFileSync(out+'/'+String(i).padStart(4,'0')+'.jpg',Buffer.from(data,'base64'))
+  if(data)fs.writeFileSync(out+'/'+String(i).padStart(4,'0')+'.jpg',Buffer.from(data,'base64'))
  }
- fs.writeFileSync(out+'/track.raw',Buffer.from(await page.evaluate(()=>preview.tape()),'base64'))
+ if(!patch)fs.writeFileSync(out+'/track.raw',Buffer.from(await page.evaluate(()=>preview.tape()),'base64'))
  if(await page.evaluate(()=>preview.s.mode!=='festival'))throw Error('replay did not finish')
 }

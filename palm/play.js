@@ -165,7 +165,8 @@ function renderScene(){
   }
  }
  if(mode==='hunt')halo(fx,s.tip.x,s.tip.y,15,15,'#ffe294bb')
- gem(x,y,24+(mode==="pull"?s.pull*2:0)+sin(t*3)*1.2)
+ if(mode!=='dive'||age<.45)gem(x,y,24+(mode==="pull"?s.pull*2:0)+sin(t*3)*1.2)
+ river.reveal(s)
  if(s.flash>0){
   for(let i=0;i<46;i++){
     const k=(1-s.flash)*(71+i*3)

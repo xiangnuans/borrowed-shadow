@@ -28,7 +28,10 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  await mode(1.68,'won','won');await mode(.64,'tea','tea')
  await move(-41,-138);await page.mouse.down()
  await move(343,-193);await mode(.85,'dive','dive');await page.mouse.up()
- let r=await mode(1.65,'water','canal')
+ await mode(.48,'portal','dive')
+ const opened=await page.evaluate(()=>document.querySelector('#fx').getContext('2d').getImageData(790,490,1,1).data[3])
+ assert.equal(opened,255,'The portal must show the river before changing scenes')
+ let r=await mode(1.17,'water','canal')
  await mode(2,'still','canal')
  assert.equal(r.lit,0)
  for(const [idx,f] of r.lotus.entries()){

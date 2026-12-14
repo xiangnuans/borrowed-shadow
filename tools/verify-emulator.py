@@ -22,7 +22,7 @@ CAPTURE = '/sdcard/Download/shadow-theatre-opening-test.mp4'
 SPATIAL = '--spatial' in sys.argv
 HAND_OPENING = '--hand-opening' in sys.argv
 VIDEO_ONLY = '--video-only' in sys.argv
-RECORD_LIMIT = 68 if SPATIAL else 58
+RECORD_LIMIT = 96 if SPATIAL else 85
 
 
 def adb(*args):
@@ -100,7 +100,7 @@ def main():
                 log.flush()
                 rows.put(line)
 
-    def seen(token, seconds=10):
+    def seen(token, seconds=23):
         stop = time.monotonic() + seconds
         while time.monotonic() < stop:
             try:
@@ -120,14 +120,14 @@ def main():
     try:
         adb('shell', 'am', 'start', '-n', f'{PACKAGE}/.LaunchActivity')
         seen('Theatre stage attached', 65)
-        time.sleep(14)
+        time.sleep(4)
         screenshot('preview')
         adb('shell', 'rm', '-f', CAPTURE)
         audio_probe('start', '--max-duration-ms', '30000')
         with (EVIDENCE / 'screenrecord.log').open('w') as screen_log:
             record = subprocess.Popen(
                 [*ADB, 'shell', 'log -t ShadowTheatre CAPTURE_START; exec screenrecord '
-                 f'--verbose --size 1280x1280 --bit-rate 8M --time-limit {RECORD_LIMIT} {shlex.quote(CAPTURE)}'],
+                 f'--verbose --size 960x960 --bit-rate 5M --time-limit {RECORD_LIMIT} {shlex.quote(CAPTURE)}'],
                 stdout=screen_log, stderr=subprocess.STDOUT,
             )
             seen('CAPTURE_START')
@@ -140,79 +140,77 @@ def main():
             else:
                 keys(62)
             seen('cue=Borrow ')
-            time.sleep(0.30)
+            time.sleep(1.40)
             screenshot('opening')
-            keys(22, 22, 22, 21, 21, 21)
+            keys(22,22,22,22,19,19,19)
+            seen('cue=Bite ')
+            time.sleep(1)
+            keys(21,21,20,51,51)
+            time.sleep(1.1)
+            screenshot('loom')
+            keys(51,51)
             seen('cue=Sneeze ')
-            time.sleep(0.55)
+            time.sleep(3.0)
             keys(62)
-            seen('cue=Record ')
-            time.sleep(0.65)
-            keys(22, 22)
-            time.sleep(0.45)
-            keys(22, 22, 22, 19, 19)
             seen('cue=Saved ')
-            time.sleep(0.75)
-
+            time.sleep(1.4)
+            screenshot('ambush')
             keys(62)
             seen('cue=Replay ')
-            time.sleep(1.0)
-            keys(*([21] * 14), *([19] * 3))
-            seen('cue=Guard ')
-            time.sleep(0.27)
-            screenshot('guard')
-            seen('cue=Near ')
+            time.sleep(.65)
+            keys(*([21]*5),*([19]*4),51,51,51)
+            seen('cue=Lock ')
+            seen('cue=Lantern ')
+            time.sleep(.5)
+            screenshot('turn')
+            # Hold the first hiding spot to prove the second seal cannot be skipped.
             seen('cue=Drop ')
-            time.sleep(1.15)
-
+            time.sleep(1.2)
             keys(62)
             seen('cue=Retry ')
-            time.sleep(0.28)
-            keys(51, 51, 51)
+            time.sleep(.7)
+            keys(*([21]*9),*([20]*9),47,47,47)
             seen('cue=Lock ')
             seen('cue=Catch ')
-            time.sleep(0.90)
+            time.sleep(1.75)
             screenshot('river')
-            keys(*([21] * 8))
+            keys(*([22]*8))
             seen('cue=Follow ')
-            seen('cue=Bank ')
-            keys(*([22] * 17))
             seen('cue=Lantern ')
-            keys(*([21] * 17))
+            time.sleep(1)
+            keys(*([21]*16))
             seen('cue=Lantern ')
-            keys(*([22] * 8))
+            time.sleep(1)
+            keys(*([22]*8))
+            time.sleep(1)
+            screenshot('baby')
+            keys(19,19,19,19)
+            time.sleep(1)
+            keys(51,51,51,51)
+            time.sleep(1)
+            screenshot('bridge')
             seen('cue=Harbour ')
+            time.sleep(4.2)
+            screenshot('home')
             if SPATIAL:
-                time.sleep(1.15)
                 keys(61)
                 seen('view=RearSettled')
-                time.sleep(0.8)
                 screenshot('rear')
-                keys(62)
-                seen('cue=Record ')
-                time.sleep(0.7)
-                keys(51, 51, 51)
-                time.sleep(1.0)
-                keys(47, 47, 47)
-                seen('cue=Saved ')
-            else:
-                time.sleep(1.0)
-                screenshot('caught')
+                keys(61)
+                seen('view=FrontSettled')
+            keys(62)
+            time.sleep(1)
+            screenshot('reset')
             audio_probe('stop')
-            assert record.wait(timeout=45) == 0, 'Android screenrecord failed'
+            assert record.wait(timeout=115) == 0, 'Android screenrecord failed'
         adb('pull', CAPTURE, str(EVIDENCE / 'pico-screen.mp4'))
         log = (EVIDENCE / 'playthrough.log').read_text()
         start = re.search(r'^\s*(\d+\.\d+).*ShadowTheatre\s*:\s*CAPTURE_START', log, re.M)
         assert start
         cues = re.findall(r'^\s*(\d+\.\d+).*ShadowTheatre\s*:\s*cue=(\w+) stream=([1-9]\d*)', log[start.end():], re.M)
-        expected = [
-            'Borrow', 'Sneeze', 'Record', 'Saved', 'Replay', 'Guard', 'Near', 'Drop', 'Retry',
-            'Near', 'Lock', 'Catch', 'Follow', 'Bank', 'Lantern', 'Lantern', 'Harbour',
-        ]
-        if SPATIAL:
-            expected += ['Record', 'Saved']
-        assert [name for _, name, _ in cues if name != 'Bank'] == [name for name in expected if name != 'Bank'], cues
-        assert any(name == 'Bank' for _, name, _ in cues), cues
+        expected = ['Borrow','Bite','Sneeze','Saved','Replay','Lock','Lantern','Drop','Retry',
+                    'Lock','Catch','Follow','Lantern','Lantern','Harbour']
+        assert [name for _,name,_ in cues if name not in ('Guard','Bank','Near')] == expected,cues
         timed_events = [(round(float(epoch) - float(start[1]), 3), name) for epoch, name, _ in cues]
         assert timed_events[-1][0] < RECORD_LIMIT - 0.6, timed_events
         (EVIDENCE / 'events.json').write_text(json.dumps(timed_events, indent=2) + '\n')

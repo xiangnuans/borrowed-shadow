@@ -49,83 +49,16 @@ internal fun DrawScope.drawCurtain(frame: StageFrame, opening: Float, silk: Imag
                 ))
             }
             drawSilkEdges()
-            if (frame.guard > 0f) {
-                val source = frame.pearl.onPaper()
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xffaa492c).copy(alpha = 0.36f * frame.guard), Color.Transparent),
-                        center = source, radius = 96f,
-                    ),
-                    radius = 96f,
-                    center = source,
-                )
+            when (frame.scene) {
+                Scene.Ready -> drawBite(frame,opening)
+                Scene.Caught -> drawCrossing(frame)
+                else -> drawPursuit(frame)
             }
-            val catchMotion = if (frame.scene == Scene.Caught) {
-                sin(frame.effectTime * 17f) * (1f - frame.effectTime / 0.62f).coerceIn(0f, 1f)
-            } else 0f
-            drawDragon(frame.blue, InkBlue.copy(alpha = 1f - opening * 0.62f), facesRight = true, guard = frame.guard,
-                jaw = 3f + 19f * frame.intro.breath + 34f * frame.intro.sneeze + 9f * frame.clasp,
-                recoil = catchMotion * 0.7f,
-            )
-            if (frame.scene in listOf(Scene.Playing, Scene.Missed, Scene.Caught)) {
-                drawDragon(frame.red, InkRed, facesRight = false,
-                    jaw = 5f + 20f * frame.proximity * (1f - frame.clasp), recoil = catchMotion)
-            }
-            if (frame.proximity > 0f) {
-                val source = frame.blue.shadow().onPaper()
-                val target = frame.red.shadow().onPaper()
-                val bridge = Path().apply {
-                    moveTo(source.x, source.y)
-                    quadraticTo((source.x + target.x) / 2f, minOf(source.y, target.y) - 8f, target.x, target.y)
-                }
-                drawPath(bridge, Gold.copy(alpha = frame.proximity * 0.54f),
-                    style = Stroke(5f, cap = StrokeCap.Round))
-                drawPath(bridge, DarkGold.copy(alpha = frame.proximity * 0.94f),
-                    style = Stroke(1.15f, cap = StrokeCap.Round))
-                drawCircle(DarkGold.copy(alpha = frame.proximity * 0.8f), 5f, target, style = Stroke(1.25f))
-                if (frame.clasp > 0f) {
-                    drawArc(Gold, -90f, frame.clasp * 360f, false,
-                        topLeft = target - Offset(10f, 10f), size = Size(20f, 20f),
-                        style = Stroke(2.3f, cap = StrokeCap.Round))
-                }
-            }
-            drawPearl(frame)
-            if (frame.scene == Scene.Ready && opening > 0f) {
-                val source = frame.blue.shadow().onPaper()
-                val strength = sin(opening * PI.toFloat() * 0.76f)
-                val falloff = opening * opening
-                drawRect(Brush.radialGradient(
-                    0f to Color.Transparent,
-                    0.52f to Color(0xff33241d).copy(alpha = 0.17f * falloff),
-                    1f to Color(0xff211912).copy(alpha = 0.66f * falloff),
-                    center = source + Offset(-52f, -9f), radius = 375f,
-                ))
-                drawRect(Brush.horizontalGradient(
-                    listOf(Color.Transparent, Color(0xff1c1711).copy(alpha = 0.52f * falloff)),
-                    startX = 350f, endX = 589f,
-                ))
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Gold.copy(alpha = 0.60f * strength), Color.Transparent),
-                        center = source, radius = 75f,
-                    ),
-                    radius = 75f,
-                    center = source,
-                )
-                repeat(3) { band ->
-                    val radius = 12f + 11f * band + opening * 32f
-                    drawOval(
-                        DarkGold.copy(alpha = 0.32f * strength / (band + 1f)),
-                        topLeft = source - Offset(radius, radius * 0.72f),
-                        size = Size(radius * 2f, radius * 1.44f),
-                        style = Stroke(1.1f),
-                    )
-                }
-            }
+            drawFrameCorners()
         }
         drawRoundRect(DarkGold, topLeft = Offset(10f, 10f), size = Size(580f, 300f),
             cornerRadius = CornerRadius(4f), style = Stroke(1.3f))
-        drawTimeline(frame)
+
     }
 }
 
@@ -308,8 +241,6 @@ private fun DrawScope.drawDragon(puppet: Puppet, ink: Color, facesRight: Boolean
     val hornDyes = listOf(Color(0xff6f4533), Color(0xffa76a38))
     translate(origin.x - guard * 10f + 9f * recoil * if (facesRight) -1f else 1f, origin.y - guard * 5f - 5f * recoil) {
         scale(if (facesRight) magnification else -magnification, magnification, pivot = Offset.Zero) {
-            drawLine(BackdropInk.copy(alpha = 0.47f), Offset(-71f, 33f), Offset(-115f, 188f), 1.4f)
-            drawLine(BackdropInk.copy(alpha = 0.38f), Offset(-186f, 22f), Offset(-198f, 176f), 1.05f)
             drawPath(dragonHindleg, shade.copy(alpha = ink.alpha))
             drawPath(dragonDorsal, shade.copy(alpha = ink.alpha))
             drawPath(dragonTail, ink)
@@ -390,26 +321,6 @@ private fun DrawScope.drawPearl(frame: StageFrame) {
     drawCircle(Paper, 1.8f, point - Offset(1.7f, 1.5f))
 }
 
-private fun DrawScope.drawTimeline(frame: StageFrame) {
-    val start = 23f
-    val length = 554f
-    val y = 295f
-    val progress = frame.elapsed / (ShadowSession.TAKE_TICKS * ShadowSession.STEP)
-    val end = start + length * progress
-    val marker = start + length * (1f - ShadowSession.CATCH_WINDOW_TICKS.toFloat() / ShadowSession.TAKE_TICKS)
-    drawLine(BackdropInk.copy(alpha = 0.37f), Offset(start, y), Offset(start + length, y), 2f, cap = StrokeCap.Round)
-    drawLine(DarkGold.copy(alpha = 0.79f), Offset(marker, y), Offset(start + length, y), 3f, cap = StrokeCap.Round)
-    if (progress > 0f) {
-        val color = when (frame.scene) {
-            Scene.Recording -> InkRed
-            Scene.Caught -> DarkGold
-            else -> InkBlue
-        }
-        drawLine(color, Offset(start, y), Offset(end, y), 3f, cap = StrokeCap.Round)
-        drawCircle(color, 4.3f, Offset(end, y))
-    }
-}
-
 internal fun DrawScope.drawDepth(frame: StageFrame) {
     scale(size.width / 150f, size.height / 126f, pivot = Offset.Zero) {
         val lamp = Offset(18f, 61f)
@@ -434,4 +345,150 @@ internal fun DrawScope.drawDepth(frame: StageFrame) {
             puppetRay(frame.red, Color(0xffed9b71))
         }
     }
+}
+
+private fun DrawScope.glow(at:Offset, radius:Float, color:Color) {
+    drawCircle(Brush.radialGradient(listOf(color,Color.Transparent),at,radius),radius,at)
+}
+
+private fun DrawScope.night(shade:Float, moon:Offset, radius:Float) {
+    drawRect(Brush.verticalGradient(listOf(Color(0xff061a2b),Color(0xff12404a),Color(0xff071b26)),
+        startY=5f,endY=315f),size=Size(600f,320f),alpha=shade)
+    glow(moon,radius*2.35f,Color(0x6ffff2c8))
+    drawCircle(Brush.linearGradient(listOf(Color(0xfffff4c5),Color(0xffecb064)),moon-Offset(0f,radius),
+        moon+Offset(0f,radius)),radius,moon)
+    drawCircle(Paper.copy(alpha=.7f),radius+3.5f,moon,style=Stroke(.7f))
+    for(i in 0..38) {
+        val p=Offset((i*137%565+17).toFloat(),(i*i*53%178+20).toFloat())
+        drawCircle(Paper.copy(alpha=.22f+i%6*.1f),.45f+i%3*.26f,p)
+    }
+    drawPath(farRidge,Color(0x98306565))
+    drawPath(nearRidge,Color(0xd6103239))
+    drawPath(rockGrain,Color(0x6696ceaf),style=Stroke(.85f))
+    drawPath(reeds,Color(0xe1152b31),style=Stroke(1.4f))
+}
+
+private fun DrawScope.inkSpirit(at:Offset, sizeFactor:Float, jaw:Float, right:Boolean=true) {
+    val ink=Color(0xff151821)
+    translate(at.x,at.y) {
+        scale(if(right) sizeFactor else -sizeFactor,sizeFactor,pivot=Offset.Zero) {
+            for(path in listOf(dragonTail,dragonBody,dragonHindleg,dragonForeleg,dragonDorsal,dragonEar,dragonHead)){
+                drawPath(path,ink)
+                drawPath(path,Color(0x9ab38b56),style=Stroke(.65f))
+            }
+            (manePlates+antlerPlates).forEach {
+                drawPath(it.outline,ink)
+                drawPath(it.outline,Color(0x91e1ae6c),style=Stroke(.7f))
+            }
+            rotate(jaw,pivot=jawHinge){drawPath(dragonJaw,ink)}
+            whiskers.forEach{drawPath(it,ink,style=Stroke(1.8f))}
+            dragonEtchings.forEach{drawPath(it,Color(0x7ee8ab71),style=Stroke(.62f))}
+            glow(dragonEye,16f,Color(0xa4f55516))
+            translate(dragonEye.x,dragonEye.y) {
+                drawPath(dragonEyeShape,Color(0xffffb144))
+                drawOval(ink,Offset(-.5f,-2.8f),Size(1.7f,5.6f))
+            }
+            drawPath(dragonBrow,ink)
+        }
+    }
+}
+
+private fun DrawScope.drawBite(f:StageFrame, opening:Float) {
+    val soul = f.intro
+    val t = soul.clock
+    val release = if (soul.played) 1f-soul.sneeze else 0f
+    val scale = soul.breath
+    val moon = Offset(427f,92f)
+    night(.68f+.12f*opening,moon,66f)
+    if (opening<.45f) {
+        drawDragon(f.blue,InkBlue,true,jaw=5f)
+        drawPearl(f)
+        return
+    }
+    val shade = Offset(108f + 34f*soul.tension + 4f*sin(t*39f)*soul.charge,
+        199f+8f*sin(t*3f))
+    val leap = shade + Offset(156f*release,-112f*sin(release*3.14f)-26f*release)
+    if (!soul.played) {
+        val loom=Offset(350f+101f*scale,81f+9f*scale)
+        inkSpirit(loom,.77f+1.17f*scale,8f+22f*scale)
+    }
+    inkSpirit(leap,1.15f-.32f*release,if (soul.played) 14f*soul.sneeze else 5f+2f*sin(t*8f))
+    glow(leap,30f,Color(0xb8ff9230))
+    if (soul.played) {
+        drawCircle(Paper,7f,leap)
+        repeat(17) { i ->
+            val a=i*2.4f
+            drawCircle(Gold.copy(alpha=soul.sneeze),2.5f*soul.sneeze,
+                shade+Offset(cos(a),sin(a))*(release*(40+i*6)))
+        }
+    } else {
+        val knot=shade
+        drawArc(Paper,-90f,360f,false,knot-Offset(15f,15f),Size(30f,30f),style=Stroke(.8f))
+        drawArc(Gold,-90f,(if(soul.tension<1f) soul.tension else soul.charge)*360f,false,
+            knot-Offset(15f,15f),Size(30f,30f),style=Stroke(3f))
+    }
+}
+
+private fun DrawScope.drawPursuit(f:StageFrame) {
+    val target=f.target.onPaper()
+    night(.51f,Offset(304f,92f),58f)
+    if (f.path.isEmpty()) return
+    val roof=Path().apply {
+        moveTo(-62f,0f);quadraticTo(-32f,9f,0f,-24f);quadraticTo(33f,9f,62f,0f)
+        quadraticTo(32f,25f,0f,15f);quadraticTo(-36f,25f,-62f,0f);close()
+    }
+    translate(target.x,target.y) {
+        val ink=Color(0xff1a252a)
+        if(f.large) {
+            for(i in 0..1) translate(0f,-59f-24f*i) {
+                scale(1f-.31f*i,.9f,Offset.Zero){drawPath(roof,ink);drawPath(roof,DarkGold,style=Stroke(1.2f))}
+            }
+            for (sign in listOf(-1f,1f)) {
+                drawLine(ink,Offset(sign*38f,-47f),Offset(sign*38f,45f),6f)
+                drawLine(DarkGold,Offset(sign*36f,-47f),Offset(sign*36f,45f),1f)
+            }
+        } else {
+            val arch=Path().apply {moveTo(-103f,40f);cubicTo(-77f,-72f,77f,-72f,103f,40f)}
+            drawPath(arch,ink,style=Stroke(17f))
+            drawPath(arch,DarkGold,style=Stroke(1.3f))
+        }
+    }
+    f.path.forEachIndexed { i,p ->
+        if (i%2==0) drawCircle(Gold.copy(alpha=.78f),1.65f,p.onPaper())
+    }
+    val thief=f.blue.shadow().onPaper()
+    inkSpirit(thief,.86f,3f+f.guard*16f+f.clasp*14f)
+    if (f.scene!=Scene.Saved) drawDragon(f.red,InkRed,false,jaw=6f+f.proximity*19f*(1f-f.clasp))
+    val radius=if(f.large) 32f else 23f
+    val lit=if(f.sizeReady) Color(0xff9dffdc) else Gold
+    glow(target,radius*1.9f,lit.copy(alpha=.36f))
+    for(i in 0..1) drawCircle(lit,radius+4f*i,target,style=Stroke(if(i==0) 1.8f else .75f))
+    drawArc(Paper,-90f,f.clasp*360f,false,target-Offset(radius,radius),Size(radius*2,radius*2),style=Stroke(5f))
+    if(f.scene==Scene.Playing) {
+        val right=Offset(444f,287f)
+        drawLine(Color(0x78502110),Offset(156f,287f),right,5f)
+        drawLine(if(f.remaining<1.5f) Color(0xffff7748) else Gold,Offset(156f,287f),
+            Offset(156f+288f*f.remaining/6.5f,287f),3f,StrokeCap.Round)
+    }
+    drawPearl(f)
+}
+
+private fun DrawScope.drawCrossing(f:StageFrame) {
+    val r=f.river
+    val t=r.clock
+    night(.79f,Offset(300f,124f),88f)
+    val delta=sin(t*1.8f)
+    inkSpirit(Offset(265f,148f+6f*delta),.79f,6f+delta*3f)
+    if(r.complete) inkSpirit(Offset(180f,209f-6f*delta),.38f,8f)
+    for(i in 0..23) {
+        val start=Offset(225f+((i*17)%69)+8f*sin(t+i),218f+i*3.7f)
+        drawLine(Paper.copy(alpha=.55f-i*.018f),start,start+Offset(20f+(i*11%75),0f),1.3f)
+    }
+    repeat(24) { i ->
+        val p=Offset(30f+(i*113%540)+5f*sin(i+t*.65f),270f-((t*10f+i*43f)%272f))
+        val strength=if(r.complete) .9f else .22f
+        glow(p,15f,Color(0xffff8326).copy(alpha=strength))
+        drawRoundRect(Paper.copy(alpha=strength),p-Offset(2.8f,4f),Size(5.6f,8f),CornerRadius(2f))
+    }
+    if(f.effectTime<.8f) drawPearl(f)
 }

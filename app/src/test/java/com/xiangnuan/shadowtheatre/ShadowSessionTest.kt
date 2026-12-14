@@ -1,161 +1,165 @@
 package com.xiangnuan.shadowtheatre
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Test
 
 class ShadowSessionTest {
-    @Test
-    fun blueReplaysEachRecordedPose() {
-        val run = ShadowSession()
-        run.advance()
-        val expected = List(ShadowSession.TAKE_TICKS) { tick ->
-            if (tick % 20 == 0) run.move(0.012f, -0.006f, 0.005f)
-            run.tick()
-            run.frame.blue
-        }
-        assertEquals(Scene.Saved, run.frame.scene)
-        run.advance()
-        expected.forEach { pose ->
-            run.tick()
-            assertEquals(pose, run.frame.blue)
-        }
-        assertEquals(Scene.Missed, run.frame.scene)
-    }
+    private fun ShadowSession.waitFrames(n:Int) = repeat(n) {tick()}
 
-    @Test
-    fun movingForwardChangesProjectionAndCatchesOnce() {
-        val cues = mutableListOf<Cue>()
-        val run = rehearsed(cues)
-        run.advance()
-        alignRedLaterally(run)
-        repeat(220) { run.tick() }
-        assertEquals(Scene.Playing, run.frame.scene)
-        assertTrue(run.frame.proximity > 0)
-        assertEquals(1, cues.count { it == Cue.Near })
-
-        val before = run.frame.red.shadow()
-        repeat(3) { run.move(0f, 0f, -ShadowSession.DEPTH_STEP) }
-        assertNotEquals(before, run.frame.red.shadow())
-        repeat(ShadowSession.CLASP_TICKS - 1) { run.tick() }
-        assertEquals(Scene.Playing, run.frame.scene)
-        run.tick()
-        assertEquals(Scene.Caught, run.frame.scene)
-
-        val transferStart = run.frame.pearl
-        run.move(ShadowSession.X_STEP, 0f)
-        assertEquals(Point(0f, 0f), run.frame.river.aim)
-        repeat(45) { run.tick() }
-        assertTrue(run.frame.pearl.x > transferStart.x)
-        repeat(10) { run.tick() }
-        repeat(20) { run.move(ShadowSession.X_STEP, -ShadowSession.Y_STEP) }
-        assertEquals(Point(0.18f, -0.07f), run.frame.river.aim)
-        repeat(100) { run.tick() }
-        assertEquals(0b100, run.frame.river.lights)
-        repeat(24) { run.move(-ShadowSession.X_STEP, 0f) }
-        repeat(100) { run.tick() }
-        assertEquals(0b101, run.frame.river.lights)
-        repeat(11) { run.move(ShadowSession.X_STEP, 0f) }
-        repeat(75) { run.tick() }
-        assertEquals(0b111, run.frame.river.lights)
-        assertEquals(1, cues.count { it == Cue.Follow })
-        assertEquals(2, cues.count { it == Cue.Lantern })
-        assertEquals(1, cues.count { it == Cue.Harbour })
-        run.advance()
-        assertEquals(Point(0f, 0f), run.frame.river.aim)
-        assertEquals(0, run.frame.river.lights)
-        assertEquals(1, cues.count { it == Cue.Catch })
-        assertTrue(Cue.Drop !in cues)
-    }
-
-    @Test
-    fun missDropsThePearlThenRetriesFromTwoSecondsBeforeTheEnd() {
-        val cues = mutableListOf<Cue>()
-        val run = rehearsed(cues)
-        run.advance()
-        alignRedLaterally(run)
-        repeat(ShadowSession.TAKE_TICKS) { run.tick() }
-        assertEquals(Scene.Missed, run.frame.scene)
-        val missPoint = run.frame.pearl
-        repeat(15) { run.tick() }
-        assertTrue(run.frame.pearl.y > missPoint.y)
-
-        run.advance()
-        assertEquals(Scene.Playing, run.frame.scene)
-        assertEquals(3.2f, run.frame.elapsed, 0.001f)
-        assertEquals(1, run.frame.retryCount)
-        repeat(3) { run.move(0f, 0f, -ShadowSession.DEPTH_STEP) }
-        repeat(ShadowSession.CLASP_TICKS) { run.tick() }
-        assertEquals(Scene.Caught, run.frame.scene)
-        assertEquals(listOf(Cue.Drop, Cue.Retry, Cue.Catch),
-            cues.filter { it == Cue.Drop || it == Cue.Retry || it == Cue.Catch })
-    }
-
-    @Test
-    fun alignedShadowsCannotCatchBeforeHandoffWindow() {
-        val cues = mutableListOf<Cue>()
-        val run = rehearsed(cues)
-        run.advance()
-        alignRedLaterally(run)
-        repeat(3) { run.move(0f, 0f, -ShadowSession.DEPTH_STEP) }
-        repeat(ShadowSession.TAKE_TICKS - ShadowSession.CATCH_WINDOW_TICKS - 1) { run.tick() }
-        assertEquals(Scene.Playing, run.frame.scene)
-        assertEquals(0f, run.frame.proximity)
-        assertTrue(run.frame.guard > 0.9f)
-        assertTrue(run.frame.pearl.x < run.frame.blue.shadow().x)
-        assertEquals(1, cues.count { it == Cue.Guard })
-        repeat(ShadowSession.CLASP_TICKS) { run.tick() }
-        assertEquals(Scene.Caught, run.frame.scene)
-        assertEquals(0f, run.frame.guard)
-    }
-
-    @Test
-    fun pausingAfterMovingTheBorrowedDragonTriggersTheReactionOnce() {
-        val cues = mutableListOf<Cue>()
-        val run = ShadowSession(cues::add)
-        run.borrow()
-        run.advance()
-        assertEquals(Scene.Ready, run.frame.scene)
-        repeat(3) { run.move(ShadowSession.X_STEP, 0f) }
-        repeat(15) { run.tick() }
-        assertTrue(run.frame.intro.breath > 0.45f)
-        assertTrue(!run.frame.intro.played)
-        repeat(11) { run.tick() }
-        assertTrue(run.frame.intro.played)
-        assertEquals(1f, run.frame.intro.sneeze)
-        repeat(50) { run.tick() }
-        assertEquals(1, cues.count { it == Cue.Sneeze })
-        run.advance()
-        assertEquals(Scene.Recording, run.frame.scene)
-    }
-
-    @Test
-    fun aWrongBankReboundsAndTheLanternCanRecover() {
-        val cues = mutableListOf<Cue>()
-        val river = LanternRun(cues::add)
-        river.reset(-1)
-        river.steer(.23f, 0f, 0f)
-        repeat(90) { river.tick() }
-        assertEquals(0, river.frame.gate)
-        assertEquals(1, cues.count { it == Cue.Bank })
-        river.steer(-.45f, 0f, 0f)
-        repeat(15) { river.tick() }
-        assertEquals(1, river.frame.gate)
-        assertEquals(0b001, river.frame.lights)
-    }
-
-    private fun alignRedLaterally(run: ShadowSession) {
-        repeat(14) { run.move(-ShadowSession.X_STEP, 0f) }
-        repeat(3) { run.move(0f, -ShadowSession.Y_STEP) }
-    }
-
-    private fun rehearsed(cues: MutableList<Cue>): ShadowSession {
-        return ShadowSession { cues.add(it) }.apply {
+    private fun begin(x:Float=.12f,y:Float=-.12f, cues:MutableList<Cue> = mutableListOf()) =
+        ShadowSession(cues::add).apply {
+            borrow()
+            move(x,y)
+            move(-x,-y)
+            move(0f,0f,-.21f)
+            waitFrames(110)
+            assertTrue(frame.intro.played)
             advance()
-            repeat(5) { move(ShadowSession.X_STEP, 0f) }
-            repeat(2) { move(0f, -ShadowSession.Y_STEP) }
-            repeat(ShadowSession.TAKE_TICKS) { tick() }
+            assertEquals(Scene.Saved,frame.scene)
+            advance()
         }
+
+    private fun ShadowSession.aim(depth:Float=if(frame.large) .79f else 1.10f) {
+        val p=frame.target
+        move(.5f+(p.x-.5f)*depth-frame.red.x,.5f+(p.y-.5f)*depth-frame.red.y,depth-frame.red.depth)
+    }
+    private fun ShadowSession.take() {
+        aim()
+        waitFrames(ShadowSession.TRAVEL+ShadowSession.CLASP_TICKS-1)
+    }
+
+    @Test fun tensionAndDepthBothNeededAndGripCanRelax() {
+        val s=ShadowSession()
+        s.borrow()
+        s.move(.15f,0f)
+        s.waitFrames(120)
+        assertFalse(s.frame.intro.played)
+        s.move(0f,0f,-.21f)
+        s.waitFrames(20)
+        s.move(0f,0f,.15f)
+        s.tick()
+        assertEquals(0f,s.frame.intro.charge)
+        s.move(0f,0f,-.2f)
+        s.waitFrames(24)
+        assertTrue(s.frame.intro.played)
+        s.advance()
+        assertEquals(Scene.Ready,s.frame.scene)
+    }
+
+    @Test fun noInputNeverCatchesEvenWhenBlueParksAtTheOldSpawn() {
+        val s=ShadowSession()
+        s.borrow()
+        s.move(.156f,.02f,-.26f)
+        s.waitFrames(115)
+        s.advance()
+        s.advance()
+        s.waitFrames(430)
+        assertEquals(Scene.Missed,s.frame.scene)
+    }
+
+    @Test fun sameEndpointFourTugsGiveFourAmbushes() {
+        val starts=listOf(-.14f,.14f).flatMap{x->listOf(-.12f,.12f).map {y->begin(x,y)}}
+        assertEquals(4,starts.map { it.frame.target }.distinct().size)
+        assertEquals(4,starts.map { it.frame.path }.distinct().size)
+        for(s in starts) {
+            val first=s.frame.target
+            s.take()
+            assertEquals(1,s.frame.beat)
+            assertNotEquals(first,s.frame.target)
+            s.waitFrames(390)
+            assertEquals(Scene.Missed,s.frame.scene)
+            s.advance()
+            s.take()
+            assertEquals(Scene.Caught,s.frame.scene)
+        }
+    }
+
+    @Test fun matchingPositionWithWrongScaleFails() {
+        val s=begin()
+        s.aim(1.08f)
+        s.waitFrames(185)
+        assertTrue(s.frame.proximity>.99f)
+        assertFalse(s.frame.sizeReady)
+        assertEquals(0f,s.frame.clasp)
+        s.aim()
+        s.waitFrames(17)
+        assertEquals(0,s.frame.beat)
+        s.tick()
+        assertEquals(1,s.frame.beat)
+    }
+
+    @Test fun aMistimedMoveReplaysTheSameRouteAndKeepsTheFirstSeal() {
+        val s=begin()
+        s.take()
+        val route=s.frame.path
+        s.waitFrames(390)
+        assertEquals(Scene.Missed,s.frame.scene)
+        s.advance()
+        assertEquals(route,s.frame.path)
+        assertEquals(1,s.frame.beat)
+        assertEquals(1,s.frame.retryCount)
+        s.waitFrames(60)
+        assertEquals(route[20],s.frame.blue.shadow())
+    }
+
+    @Test fun timingAndSteadinessMatter() {
+        val s=begin()
+        s.aim()
+        s.waitFrames(119)
+        assertEquals(0f,s.frame.clasp)
+        s.waitFrames(13)
+        s.move(-.12f,0f)
+        s.tick()
+        assertEquals(0f,s.frame.clasp)
+        s.aim()
+        s.waitFrames(18)
+        assertEquals(1,s.frame.beat)
+    }
+
+    @Test fun lampHeightAndReachBothAffectProgressAndPosition() {
+        val a=LanternRun{}
+        val b=LanternRun{}
+        a.steer(0f,-.16f,-.21f)
+        b.steer(0f,.16f,.21f)
+        assertTrue(a.frame.boat.y>b.frame.boat.y)
+        assertTrue(a.frame.boat.z<b.frame.boat.z)
+        assertTrue(a.frame.raised && a.frame.spanning)
+        assertFalse(b.frame.raised || b.frame.spanning)
+    }
+
+    @Test fun fullJourneyIncludingDroppedBridgeAndFreshStart() {
+        val cues=mutableListOf<Cue>()
+        val s=begin(cues=cues)
+        s.take()
+        s.take()
+        s.waitFrames(80)
+        s.move(.22f,0f)
+        s.waitFrames(90)
+        s.move(-.44f,0f)
+        s.waitFrames(90)
+        s.move(.22f,0f)
+        s.waitFrames(200)
+        assertEquals(2,s.frame.river.gate)
+        assertEquals(0f,s.frame.river.crossing)
+        s.move(0f,-.14f)
+        s.waitFrames(150)
+        assertFalse(s.frame.river.complete)
+        s.move(0f,0f,-.21f)
+        s.waitFrames(85)
+        assertTrue(s.frame.river.crossing>.5f)
+        s.move(0f,.18f)
+        s.waitFrames(60)
+        assertEquals(0f,s.frame.river.crossing)
+        s.move(0f,-.14f)
+        s.waitFrames(151)
+        assertTrue(s.frame.river.complete)
+        assertEquals(7,s.frame.river.lights)
+        assertEquals(1,cues.count{it==Cue.Harbour})
+        s.advance()
+        assertEquals(Scene.Ready,s.frame.scene)
+        assertEquals(0,s.frame.beat)
+        assertTrue(s.frame.path.isEmpty())
+        assertEquals(0,s.frame.river.lights)
+        assertFalse(s.frame.intro.active)
     }
 }

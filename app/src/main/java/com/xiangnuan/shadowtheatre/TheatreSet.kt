@@ -1,6 +1,5 @@
 package com.xiangnuan.shadowtheatre
 
-import android.content.Context
 import com.pico.spatial.core.ecs.DirectionalLightComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelComponent
@@ -11,13 +10,14 @@ import com.pico.spatial.core.ecs.resource.Material
 import com.pico.spatial.core.ecs.resource.MeshResource
 import com.pico.spatial.core.math.Vector3
 
-internal class TheatreSet(context: Context) {
+internal class TheatreSet {
     val root = Entity()
     val surroundings = Entity()
     private val frontFrame = Entity()
-    private val optics = OpticalRig(context)
+    private val optics = OpticalRig()
     private val river = FestivalRiver()
     private var frontPanel: Entity? = null
+    private var lastReveal = 0f
     private var previousAngle = Float.NaN
     private var previouslyBehind = false
     private var previousOpeningLight = -1f
@@ -38,13 +38,13 @@ internal class TheatreSet(context: Context) {
     private val roomFill = directional(0x9bcfc5, 145f, -17f, 56f)
 
     init {
-        pose(root).setPosition(Vector3(-0.065f, 1.59f, -1.24f))
+        pose(root).setPosition(Vector3(-0.018f, 1.59f, -1.18f))
         pose(frontFrame).setPosition(Vector3(0.065f, -1.59f, 1.24f))
         root.addChild(frontFrame)
         root.addChild(optics.root)
         root.addChild(river.root)
         directional(0xffc088, 195f, 8f, 160f)
-        box(-0.12f, 1.52f, -2.44f, 5.0f, 3.4f, 0.04f, flatFinish(0x141615), plainBox, surroundings)
+        box(-0.12f, 1.52f, -2.44f, 5.0f, 3.4f, 0.04f, flatFinish(0x08141b), plainBox, surroundings)
         box(-0.18f, 1.00f, -1.35f, 3.2f, 0.035f, 2.1f, flatFinish(0x1b1512), plainBox, surroundings)
         box(-0.065f, 1.325f, -1.015f, 0.755f, 0.044f, 0.28f, timber)
         box(-0.065f, 1.35f, -1.02f, 0.724f, 0.016f, 0.25f, lacquer)
@@ -69,13 +69,24 @@ internal class TheatreSet(context: Context) {
             box(side, 1.378f, -1.001f, 0.058f, 0.039f, 0.092f, timber)
             box(side, 1.790f, -0.995f, 0.060f, 0.029f, 0.101f, timber)
             val wing = -0.065f + direction * 0.635f
-            box(wing, 1.62f, -1.88f, 0.44f, 1.03f, 0.066f, flatFinish(0x211719), plainBox, surroundings)
+            box(wing, 1.62f, -1.88f, 0.44f, 1.03f, 0.066f, flatFinish(0x2b1917), plainBox, surroundings)
             for (rib in 0..6) {
                 box(wing - 0.18f + rib * 0.061f, 1.62f, -1.843f,
-                    0.012f, 1.03f, 0.012f, flatFinish(0x2c1c1b), plainBox, surroundings)
+                    0.012f, 1.03f, 0.012f, flatFinish(0x643324), plainBox, surroundings)
             }
         }
-        lantern(-0.51f, 1.68f, -0.97f, 0.84f)
+        for (side in listOf(-1f,1f)) {
+            for(i in 0..4) {
+                val x=side*(.68f+.115f*i)
+                val z=-1.5f-.18f*i
+                box(x,1.54f,z,.058f,.94f,.075f,lacquer,parent=surroundings)
+                box(x,1.92f,z,.064f,.012f,.08f,wornEdge,parent=surroundings)
+                box(x,1.25f,z,.064f,.012f,.08f,wornEdge,parent=surroundings)
+            }
+            lantern(side*.67f,1.91f,-1.32f,.52f)
+            lantern(side*.74f,1.42f,-1.44f,.55f)
+        }
+        lantern(-0.45f, 1.68f, -0.97f, 0.84f)
         lantern(0.53f, 1.77f, -1.26f, 0.72f)
     }
 
@@ -106,6 +117,12 @@ internal class TheatreSet(context: Context) {
             roomKey.intensity = 410f - 231f * nearLight
             roomFill.intensity = 145f - 103f * nearLight
             previousOpeningLight = nearLight
+        }
+        val progress = if(frame.scene==Scene.Caught && !behind) (frame.effectTime/1.4f).coerceIn(0f,1f) else 0f
+        val reveal=progress*progress*(3f-2f*progress)
+        if (lastReveal!=reveal) {
+            pose(root).setPosition(Vector3(-.018f,1.59f+.105f*reveal,-1.18f-.165f*reveal))
+            lastReveal=reveal
         }
         optics.update(frame, opening, behind)
         river.update(if (frame.scene == Scene.Caught && !behind) frame.effectTime else 0f, frame.river)

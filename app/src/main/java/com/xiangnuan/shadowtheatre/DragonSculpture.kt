@@ -14,8 +14,8 @@ internal class DragonSculpture {
     private val spine = rings(listOf(
         form(-309f, -26f, -7f, 0.4f), form(-282f, -36f, -8f, 3.4f),
         form(-254f, -43f, -6f, 5.5f), form(-224f, -30f, 3f, 8f),
-        form(-194f, -16f, 8f, 9f, 10f), form(-164f, -24f, 6f, 9.5f, 11f),
-        form(-132f, -40f, -1f, 10.5f, 13f), form(-103f, -34f, -6f, 11f, 14f),
+        form(-194f, -10f, 8f, 10f, 13f), form(-164f, -24f, 6f, 9.5f, 11f),
+        form(-132f, -46f, -1f, 13.5f, 16f), form(-103f, -34f, -6f, 14f, 16f),
         form(-83f, -13f, -4f, 11.5f, 13f), form(-68f, 7f, 0f, 11f, 11f),
     ), 7)
     private val skull = rings(listOf(
@@ -180,6 +180,40 @@ internal class DragonSculpture {
                 form(16f, 2f, z * 13f, .65f), form(30f, -4f, z * 10f, .17f))
         }
     }
+    val hornBands = sculpt("etched-antler-collars") {
+        for (s in listOf(1f,-1f)) for(i in 0..3) {
+            val x = -61f-i*1.65f+(if(s<0)4f else 0f)
+            val y = 25f+i*2.2f
+            val z = (9f+i*.6f)*s
+            val radius = 5.05f-.13f*i
+            sweep(form(x,y,z,radius),form(x-.55f,y+.74f,z+.18f*s,radius+.42f),
+                form(x-1.1f,y+1.48f,z+.4f*s,radius))
+        }
+    }
+    val barbels = sculpt("flame-beard") {
+        for (s in listOf(1f,-1f)) for(i in 0..6) {
+            val x=-38f-i*4.8f
+            val z=(11f+i*.83f)*s
+            val w=i%3*3f
+            sweep(form(x,3f,z*.82f,2f,3.2f),form(x-11f,1f+w*.5f,z,2f,3.4f),
+                form(x-22f,-4f+w,z*1.28f,1.5f,2.1f),form(x-33f,-5f+w*1.2f,z*1.6f,.18f))
+        }
+    }
+    val fin = sculpt("tail-plume") {
+        for(i in -3..3) {
+            val v=i*3f
+            sweep(form(-258f,-42f+v*.28f,-6f,2.2f),form(-275f,-39f+v,-8f+v*.32f,2f,3.4f),
+                form(-292f,-36f+v*1.5f,-9f+v*.5f,1.3f,2.9f),
+                form(-316f+2f*i*i,-24f+v*1.75f,-6f+v*.52f,.13f))
+        }
+    }
+    val claws = sculpt("curled-claws") {
+        for (s in listOf(1f,-1f)) for(i in -1..1) {
+            val z=25f*s+5.28f*i
+            sweep(form(-37f+4f*s,-41f,z,1.55f),form(-33f+4f*s,-44f,z,1.2f),
+                form(-34f+4f*s,-50f,z,.8f),form(-37f+4f*s,-52f,z,.15f))
+        }
+    }
     val jaw = sculpt("dragon-lower-jaw", jawPivot) { tube(lower, 24) }
     val mouth = sculpt("dragon-palate", jawPivot) {
         sweep(form(-53f, -1f, 0f, 9.7f, 2.5f), form(-31f, -5f, 0f, 7.4f, 2.8f),
@@ -270,7 +304,7 @@ private class SculptMesh(private val origin: Vector3) {
         }
     }
 
-    fun scale(rings: List<Ring>, row: Int, angle: Float, width: Float, relief: Float = 1.6f) {
+    fun scale(rings: List<Ring>, row: Int, angle: Float, width: Float, relief: Float = 2.12f) {
         val center = rings[row]
         val centerPoint = center.point(angle)
         val normal = center.normal(angle)
@@ -300,8 +334,17 @@ private class SculptMesh(private val origin: Vector3) {
         val index = vertices.size
         vertices.add((point - origin) * StageOptics.CUTOUT_SCALE)
         normals.add(normal)
-        uv.add(Vector2(0.025f + (point.x + 315f + point.z * .31f) / 389f,
-            0.05f + (point.y + 69f + point.z * .52f) / 161f))
+        // A warm upper key and a narrow rim are baked into the lacquer ramp.
+        // Both sides of the puppet have a lit face when viewed from behind.
+        val nz = kotlin.math.abs(normal.z)
+        val key = (.25f*normal.x + .79f*normal.y + .55f*nz).coerceAtLeast(0f)
+        val shine = (.17f*normal.x + .51f*normal.y + .84f*nz).coerceIn(0f,1f)
+        val reflection = shine*shine*shine*shine
+        val rim = (normal.y*.85f - normal.x*.50f).coerceAtLeast(0f)
+        val grit = sin(point.x*2.1f + point.y*.7f + point.z*1.97f)
+        val energy = .075f + key*.60f + .32f*reflection*reflection*reflection +
+            .21f*rim*rim*rim + grit*.044f
+        uv.add(Vector2(energy.coerceIn(.01f,.99f),.50f + .46f*sin(point.x*.073f+point.z*.08f+point.y*.08f)))
         return index
     }
 

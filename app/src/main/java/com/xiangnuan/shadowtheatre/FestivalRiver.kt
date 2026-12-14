@@ -115,7 +115,7 @@ internal class FestivalRiver {
         gateRings.forEachIndexed { index, ring ->
             val scale = (1f + index * 0.48f) * (1f + 0.22f * sin(frame.clock * 6f))
             pose(ring).setPosition(Vector3(riverCentre(gate) + frame.targetSide * .108f,
-                if (frame.complete) -4f else riverSurface(gate) + .004f, gate * .68f))
+                if (frame.gate >= 2) -4f else riverSurface(gate) + .004f, gate * .68f))
             pose(ring).setScaleVector(Vector3(scale, scale, 1f))
         }
     }

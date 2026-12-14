@@ -1,6 +1,5 @@
 package com.xiangnuan.shadowtheatre
 
-import android.content.Context
 import com.pico.spatial.core.ecs.CollisionComponent
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.HoverEffectComponent
@@ -19,7 +18,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal class OpticalRig(context: Context) {
+internal class OpticalRig {
     val root = Entity()
     private val wood = litFinish(0x523022, 0.52f)
     private val bronze = litFinish(0x95643a, 0.39f, 0.36f)
@@ -50,34 +49,43 @@ internal class OpticalRig(context: Context) {
     private val tinySphere = MeshResource.createSphere(0.0023f)
     private val puppetPieces = LeatherCutout()
     private val sculpture = DragonSculpture()
-    private val oldLacquer = TextureResource("dragon-old-lacquer.jpg")
-    private val copperHorn = sculptedFinish(0x775232, 0x211305, 0.32f)
-    private val terracottaMane = sculptedFinish(0x592d22, 0x230e05, 0.59f)
-    private val grainEdge = sculptedFinish(0x754332, 0x1f0d04, 0.46f)
-    private val carvedRidges = sculptedFinish(0x68634b, 0x1d180f, 0.44f)
+    private val jadeRamp = TextureResource("jade.png")
+    private val flameRamp = TextureResource("mane.png")
+    private val hornRamp = TextureResource("horn.png")
+    private fun enamel(texture:TextureResource,tint:Int=0xffffff) =
+        flatFinish(tint).apply { setBaseColorTexture(texture) }
+    private val copperHorn = enamel(hornRamp,0xcdb392)
+    private val terracottaMane = enamel(flameRamp)
+    private val grainEdge = enamel(flameRamp,0xffe3ad)
+    private val carvedRidges = enamel(hornRamp)
     private val bone = sculptedFinish(0xbcb088, 0x2c2618, 0.58f)
-    private val ochreBelly = sculptedFinish(0x99754c, 0x292012, 0.52f)
+    private val ochreBelly = enamel(hornRamp)
     private val palate = sculptedFinish(0x4d1918, 0x110505, 0.42f)
-    private val iris = sculptedFinish(0xb38239, 0x472c0a, 0.29f)
+    private val iris = sculptedFinish(0xfc9727, 0xb94d0d, 0.29f)
     private val emitter = StagePoint(0f, 0f, StageOptics.LAMP_Z)
     private val bluePuppet = puppet(blue, blueBorder, blueInlay, facing = 1f)
     private val redPuppet = puppet(red, redBorder, redInlay, facing = -1f)
-    private val openingFigure = DragonOpeningDepth(context).let { part(bluePuppet.root, it.mesh, it.finish) }
+
     private val blueRay = List(15) { part(root, tinySphere, beamLight) }
     private val redRay = List(15) { part(root, tinySphere, beamLight) }
     private val pearl = part(root, MeshResource.createSphere(0.0066f), pearlLight)
     private val grip = part(root, MeshResource.createSphere(0.012f), lampLight)
     private val gripRim = part(grip, MeshResource.createTorus(0.014f, 0.010f), brass)
     private val breathDust = List(12) { part(root, tinySphere, pearlLight) }
-    private val pulledTail = List(9) { part(root, tinySphere, pearlLight) }
+    private val pulledTail = List(15) { part(root, tinySphere, pearlLight) }
+    private val bridgeTile = MeshResource.createBox(Vector3(1f,1f,1f), .08f)
+    private val bridge = List(23) { part(root, bridgeTile, if(it%4==0) brass else bronze) }
+    private val beads = List(23) { part(root, tinySphere, lampLight) }
+
     private val puppetKey = Entity().also(root::addChild)
     private val keyLight = PointLightComponent(pigment(0xffcd91), 32f, 0.59f)
     private var lastBlue: Puppet? = null
     private var lastRed: Puppet? = null
     private var lastPhase: Scene? = null
+    private var previousBehind = false
     private var lastOpening = -1f
     private var lastGuard = -1f
-    private var openingDepthVisible = false
+
 
     init {
         grip.setName(ShadowOpening.GRIP_NAME)
@@ -89,7 +97,7 @@ internal class OpticalRig(context: Context) {
         grip.components.set(HoverEffectComponent())
         puppetKey.components.set(keyLight)
         place(puppetKey, hidden)
-        place(openingFigure, hidden)
+
         transform(gripRim).setEulerAngles(EulerAngles(90f, 0f, 0f))
         for (side in listOf(-1f, 1f)) {
             box(root, wood, StagePoint(side * 0.298f, -0.232f, -0.056f), Vector3(0.027f, 0.036f, 0.713f))
@@ -127,41 +135,51 @@ internal class OpticalRig(context: Context) {
         } else 0f
         val eased = opening * opening * (3f - 2f * opening)
         val front = activeShadow.copy(
-            x = activeShadow.x + 0.12f * eased,
-            y = activeShadow.y + 0.043f * sin(eased * 1.57f),
-            z = StageOptics.SCREEN_Z + 0.025f + 0.24f * opening,
+            x = activeShadow.x + (.114f + (frame.blue.x-.6f)*.24f -activeShadow.x)*eased,
+            y = activeShadow.y + (-.013f + (.48f-frame.blue.y)*.14f -activeShadow.y)*eased,
+            z = StageOptics.SCREEN_Z + .025f + (.166f-.08f*intro.breath)*opening,
         )
-        val light = if (pulling) front else StagePoint(aim.x * 0.32f, 0.014f, 0.58f)
-        place(puppetKey, if (showKey) light.copy(x = light.x - .10f, y = light.y + .12f, z = light.z + .14f) else hidden)
-        val release = if (pulling) opening else finale
-        val nearOpening = pulling && !behind && opening > .43f
-        toggleSculpture(bluePuppet, if (behind || nearOpening) 0f else release)
-        toggleSculpture(redPuppet, if (behind) 0f else finale)
-        if (nearOpening != openingDepthVisible) {
-            openingDepthVisible = nearOpening
-            val origin = StagePoint(0f, 0f, 0f)
-            place(openingFigure, if (nearOpening) origin else hidden)
-            place(bluePuppet.paper, if (nearOpening || bluePuppet.solid) hidden else origin)
-        }
-        if (nearOpening) {
-            val emergence = ((opening - .43f) / .40f).coerceIn(0f, 1f)
-            transform(openingFigure).setScaleVector(Vector3(1f, 1f, .28f + .72f * emergence))
+        val light = if (pulling) front else riverPearl
+        place(puppetKey, if (showKey) light.copy(x = light.x - .095f, y = light.y + .13f, z = light.z + .17f) else hidden)
+        toggleSculpture(bluePuppet, if (behind) 0f else if(pulling) opening else finale)
+        toggleSculpture(redPuppet, 0f)
+        val river = frame.river
+        val bridgeActive = !behind && frame.scene == Scene.Caught && river.gate >= 2
+        val span = .063f + river.reach*.119f
+        val rise = .012f - river.aim.y*1.10f
+        val centre = -.033f + river.aim.x*.57f
+        fun crossingPoint(u:Float) = StagePoint(centre + span*u, -.168f + rise*(1f-u*u), .697f+.018f*u)
+        if (bridgeActive || frame.scene!=lastPhase || behind) {
+            bridge.forEachIndexed { i, tile ->
+                val u=(i-11)/11f
+                val at=crossingPoint(u)
+                place(tile,if (bridgeActive) at else hidden)
+                place(beads[i],if(bridgeActive) at.copy(y=at.y+.007f,z=at.z+.017f) else hidden)
+                if(bridgeActive) {
+                    transform(tile).setScaleVector(Vector3(kotlin.math.hypot(span,2f*rise*u)*.088f,.005f,.032f))
+                    transform(tile).setEulerAngles(EulerAngles(0f,0f,kotlin.math.atan2(-2f*rise*u,span)*57.29578f))
+                    val spark=if(i/22f<=river.crossing) 1.55f else .6f
+                    transform(beads[i]).setScaleVector(Vector3(spark,spark,spark))
+                }
+            }
         }
         val gripPosition = when {
+            frame.scene == Scene.Saved || frame.river.complete -> hidden
             behind -> hidden
-            frame.scene != Scene.Caught -> front
+            frame.scene != Scene.Caught -> front.copy(x=front.x+.021f*eased,y=front.y-.008f*eased)
             frame.effectTime >= 0.78f -> riverPearl
             else -> hidden
         }
         place(grip, gripPosition)
         val gripScale = when {
-            frame.scene == Scene.Caught -> 0.67f
+            frame.scene == Scene.Playing -> .53f
+            frame.scene == Scene.Caught -> 0.85f
             pulling -> 1f - 0.28f * eased
             else -> 1f
         }
         transform(grip).setScaleVector(Vector3(gripScale, gripScale, gripScale))
         if (pulling || frame.scene == Scene.Caught || lastBlue != frame.blue || lastPhase != frame.scene ||
-            lastOpening != opening || lastGuard != frame.guard) {
+            lastOpening != opening || lastGuard != frame.guard || behind != previousBehind) {
             val position = if (pulling) front.copy(
                 x = front.x - intro.momentum * 0.010f - 0.031f * intro.sneeze,
                 y = front.y + 0.005f * sin(intro.clock * 3.4f) + 0.013f * intro.breath + 0.021f * intro.sneeze,
@@ -171,22 +189,36 @@ internal class OpticalRig(context: Context) {
                 y = bluePosition.y + (blueShadow.y + 0.062f - bluePosition.y - aim.y * 0.81f) * finale + 0.012f * impact,
                 z = bluePosition.z + (0.585f - bluePosition.z) * finale,
             )
-            place(bluePuppet.root, position)
-            val silhouetteScale = if (pulling) 1f + 0.29f * eased else 1f
-            transform(bluePuppet.root).setScaleVector(Vector3(silhouetteScale, silhouetteScale, silhouetteScale))
-            transform(bluePuppet.root).setEulerAngles(EulerAngles(
-                0f, -12f * eased + (-31f + steering * 21f) * finale - 6f * intro.look,
-                9f * eased + 8f * frame.guard + (14f - steering * 13f) * finale - 6f * intro.momentum + 8f * intro.sneeze,
-            ))
-            projectRay(blueRay, blueShadow, frame.scene != Scene.Ready)
+            val u = (river.crossing*2f-1f)*.86f
+            val infant = crossingPoint(u).let {
+                it.copy(x=it.x+.045f,y=it.y+.036f+.006f*sin(river.clock*9f),z=it.z+.005f)
+            }
+            place(bluePuppet.root, when {
+                bridgeActive -> infant
+                finale > 0f -> hidden
+                else -> position
+            })
+            val size = when {
+                bridgeActive -> .60f
+                pulling -> 1f + .51f*eased + intro.breath*.22f
+                else -> 1f
+            }
+            transform(bluePuppet.root).setScaleVector(Vector3(size,size,size))
+            val yaw = -19f*eased - 9f*intro.look - 7f*intro.breath
+            val pitch = (-1f + sin(intro.clock*3f)*2f + intro.breath*5f)*eased +
+                8f*frame.guard - 6f*intro.momentum + 9f*intro.sneeze
+            transform(bluePuppet.root).setEulerAngles(if(bridgeActive)
+                EulerAngles(0f,-16f,-21f*u+4f*sin(river.clock*9f)) else EulerAngles(0f,yaw,pitch))
+            projectRay(blueRay, blueShadow, behind && frame.scene != Scene.Ready)
+            val tail = position.copy(x=position.x-.195f*size,y=position.y-(.017f+.0035f*pitch)*size,
+                z=position.z+.0034f*yaw*size)
+            val bite = StageOptics.onScreen(Point((108f+34f*intro.tension)/600f,.62f))
             pulledTail.forEachIndexed { index, mark ->
-                val fraction = (index + 1f) / (pulledTail.size + 1f)
-                val positionAlongThread = StagePoint(
-                    activeShadow.x + (front.x - activeShadow.x) * fraction,
-                    activeShadow.y + (front.y - activeShadow.y) * fraction - 0.012f * sin(fraction * 3.14f),
-                    activeShadow.z + (front.z - activeShadow.z) * fraction,
-                )
-                place(mark, if (pulling) positionAlongThread else hidden)
+                val f = (index + 1f) / (pulledTail.size + 1f)
+                val link = StagePoint(bite.x+(tail.x-bite.x)*f,
+                    bite.y+(tail.y-bite.y)*f-.016f*sin(f*3.14f)*(1f-intro.tension),
+                    bite.z+(tail.z-bite.z)*f+.007f)
+                place(mark, if(pulling && !behind && !intro.played && opening>.5f) link else hidden)
             }
         }
         val blinkPhase = intro.clock % 2.8f
@@ -211,13 +243,14 @@ internal class OpticalRig(context: Context) {
             y = redPosition.y + (redShadow.y + 0.062f - redPosition.y - aim.y * 0.81f) * finale + 0.010f * impact,
             z = redPosition.z + (0.585f - redPosition.z) * finale,
         )
-        if (frame.scene == Scene.Caught || lastRed != frame.red || lastPhase != frame.scene) {
-            place(redPuppet.root, if (activeRed) redFinalPosition else hidden)
+        if (frame.scene == Scene.Caught || lastRed != frame.red || lastPhase != frame.scene || behind != previousBehind) {
+            place(redPuppet.root, if (activeRed && finale==0f) redFinalPosition else hidden)
             transform(redPuppet.root).setEulerAngles(EulerAngles(0f, (27f + steering * 21f) * finale, (-14f - steering * 13f) * finale))
-            projectRay(redRay, redShadow, activeRed)
+            projectRay(redRay, redShadow, activeRed && behind)
         }
         if (activeRed) poseFace(redPuppet, -steering * finale, abs(impact) * 0.62f,
             4f + 24f * frame.proximity * (1f - frame.clasp) + abs(impact) * 21f, -16f * impact)
+        previousBehind = behind
         lastBlue = frame.blue
         lastRed = frame.red
         lastPhase = frame.scene
@@ -322,19 +355,13 @@ internal class OpticalRig(context: Context) {
 
     private fun buildSculpture(anchor: Entity, green: Boolean): SolidRig {
         val figure = Entity().also(anchor::addChild)
-        val skin = if (green) sculptedFinish(0x25423b, 0x091510, .52f).apply {
-            setBaseColorTexture(oldLacquer)
-        }
-            else sculptedFinish(0x5b3328, 0x1b0d06, .54f)
-        val coatColors = if (green) listOf(0x35594b, 0x345444, 0x2d4b42) else listOf(0x844b36, 0x865744, 0x6a3a2a)
-        val ambient = if (green) 0x0c1810 else 0x201108
+        val ramp = if(green) jadeRamp else flameRamp
+        val skin = enamel(ramp)
         part(figure, sculpture.body, skin)
         part(figure, sculpture.belly, ochreBelly)
+        val tones = listOf(0xd7eeef, 0xffecbd, 0xe5ffed)
         sculpture.scaleCoats.forEachIndexed { index, mesh ->
-            val coat = sculptedFinish(coatColors[index], ambient, .27f + index * .08f).apply {
-                if (green && index != 1) setBaseColorTexture(oldLacquer)
-            }
-            part(figure, mesh, coat)
+            part(figure, mesh, enamel(ramp,tones[index]))
         }
         val neck = Entity().also(figure::addChild)
         place(neck, sculptPoint(-67f, 1f, 0f))
@@ -343,6 +370,10 @@ internal class OpticalRig(context: Context) {
         part(head, sculpture.head, skin)
         part(head, sculpture.ridges, carvedRidges)
         part(head, sculpture.horns, copperHorn)
+        part(head, sculpture.hornBands, brass)
+        part(head, sculpture.barbels, grainEdge)
+        part(figure, sculpture.fin, terracottaMane)
+        part(figure, sculpture.claws, brass)
         part(head, sculpture.mane, terracottaMane)
         part(head, sculpture.maneGrain, grainEdge)
         part(head, sculpture.whiskers, ochreBelly)
@@ -359,10 +390,10 @@ internal class OpticalRig(context: Context) {
             oval(eye, palate, Vector3(2.68f, 1.44f, .81f))
             val amber = oval(eye, iris, Vector3(1.89f, 1.06f, .83f))
             place(amber, StagePoint(.00044f, 0f, .00060f * side))
-            val slit = oval(eye, black, Vector3(0.44f, 0.87f, 0.34f))
-            place(slit, StagePoint(0.0006f, 0f, 0.0011f * side))
+            val slit = oval(eye, black, Vector3(0.54f, 0.95f, 0.60f))
+            place(slit, StagePoint(0.0006f, 0f, 0.0021f * side))
             val glint = oval(eye, lampLight, Vector3(0.18f, 0.22f, 0.21f))
-            place(glint, StagePoint(0.0008f, 0.0005f, 0.00165f * side))
+            place(glint, StagePoint(0.0008f, 0.0005f, 0.00265f * side))
             val nostril = oval(head, black, Vector3(1.65f, 0.92f, 0.58f))
             place(nostril, sculptPoint(0.3f, 12.3f, side * 8.1f))
             transform(nostril).setEulerAngles(EulerAngles(0f, side * 33f, -16f))

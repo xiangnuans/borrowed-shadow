@@ -29,7 +29,7 @@ for t, cue in events:
     with wave.open(str(ASSETS / f"{CUES.get(cue, 'tap')}.wav"), "rb") as source:
         assert (source.getframerate(), source.getnchannels(), source.getsampwidth()) == (RATE, 1, 2)
         sample = array("h", source.readframes(source.getnframes()))
-    if cue in ("Guard", "Harbour"):
+    if cue in ("Guard", "Bite", "Harbour"):
         sample = array("h", (sample[int(index * 0.72)] for index in range(int(len(sample) / 0.72))))
     start = max(0, round(t * RATE))
     for index, value in enumerate(sample, start=start):

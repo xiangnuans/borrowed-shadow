@@ -111,10 +111,15 @@ internal fun TheatreStage() {
             return
         }
         if (frame.scene == Scene.Ready && opening > 0f) {
-            if (!frame.intro.played) return
+            if (!frame.intro.played || frame.intro.sneeze > 0f) return
             startAfterClosing = true
             settlingAt = 0f
             return
+        }
+        if (frame.scene == Scene.Caught && frame.river.complete) {
+            opened = false
+            opening = 0f
+            rearView = false
         }
         session.advance()
         frame = session.frame
@@ -151,7 +156,7 @@ internal fun TheatreStage() {
         settlingAt = null
     }
 
-    val animating = frame.intro.active || frame.scene == Scene.Recording || frame.scene == Scene.Playing ||
+    val animating = frame.intro.active || frame.scene == Scene.Playing ||
         (frame.scene == Scene.Missed && frame.effectTime < 1.25f) ||
         (frame.scene == Scene.Caught && (frame.river.progress < 0.89f || frame.river.ripple > 0f))
     LaunchedEffect(animating) {
@@ -211,7 +216,7 @@ internal fun TheatreStage() {
             }
         },
         initial = { content, panels ->
-            val newStage = TheatreSet(context)
+            val newStage = TheatreSet()
             panels.entity(id = "reverse-silk")?.let { newStage.attachCurtain(it, rear = true) }
             panels.entity(id = "curtain")?.let { newStage.attachCurtain(it, rear = false) }
             content.addEntity(newStage.surroundings)
@@ -259,14 +264,22 @@ private fun Curtain(
         verticalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (frame.scene == Scene.Caught) {
+                Text(instruction(frame),color=Cream,fontSize=19.sp,fontWeight=FontWeight.SemiBold)
+                if(frame.river.complete) {
+                    Text("再演一遍",color=LanternGold,fontSize=17.sp,
+                        modifier=Modifier.clickable(role=Role.Button) { advance() }.padding(6.dp))
+                } else Text("叁  ·  渡 河",color=LanternGold,fontSize=14.sp)
+            } else {
             Text("借影成戏", color = Cream, fontSize = 28.sp, fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
-            Text("双龙戏珠", color = LanternGold.copy(alpha = 0.72f), fontSize = 14.sp, letterSpacing = 3.sp)
+            Text(when(frame.scene) { Scene.Ready -> "壹  ·  咬 尾"; Scene.Caught -> "叁  ·  渡 河"; else -> "贰  ·  偷 影" }, color = LanternGold.copy(alpha = 0.72f), fontSize = 14.sp, letterSpacing = 3.sp)
+            }
         }
         Canvas(Modifier.fillMaxWidth().height(342.dp)) { drawCurtain(frame, opening, silk) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(if (opened) caption(frame) else "绢幕上的一点金光", fontSize = 19.sp, color = when (frame.scene) {
+                Text(if (opened) caption(frame) else "有条龙，在等你拉它一把", fontSize = 19.sp, color = when (frame.scene) {
                     Scene.Missed -> Reddish
                     Scene.Caught -> LanternGold
                     else -> Cream
@@ -274,7 +287,7 @@ private fun Curtain(
                     fontWeight = FontWeight.SemiBold)
                 Text(
                     if (opened) instruction(frame) else "捏住金色光扣，向自己拉，再松手。",
-                    fontSize = 13.sp, color = Color(0xffcbb394),
+                    fontSize = 15.sp, color = Color(0xffefd6aa),
                 )
             }
             (if (opened) actionLabel(frame) else "借光")?.let { label ->
@@ -350,47 +363,52 @@ private fun theatreKeys(
 
 private fun caption(frame: StageFrame) = when (frame.scene) {
     Scene.Ready -> when {
-        frame.intro.sneeze > 0.14f -> "啊嚏！"
-        frame.intro.played -> "青龙等你开锣"
-        frame.intro.breath > 0.25f -> "它屏住了气"
-        else -> "青龙在打量你"
+        frame.intro.played -> "它松口了……珠子呢？"
+        frame.intro.tension < 1f -> "尾巴被影子咬住了"
+        frame.intro.charge > 0f -> "稳住，影子开始发抖了"
+        else -> "拽不动？试试把影子放大"
     }
-    Scene.Recording -> "正在录青龙"
-    Scene.Saved -> "青龙已就位"
+    Scene.Saved -> "那家伙连你的动作都偷走了"
     Scene.Playing -> when {
-        frame.guard > 0.15f -> "青龙把珠子收了回去"
-        frame.clasp > 0f -> "稳住，别松"
-        frame.proximity > 0f -> "赤龙伸出了下颌"
-        frame.retryCount > 0 -> "倒回 2 秒，赤龙再接"
-        else -> "青龙重演，赤龙接珠"
+        frame.clasp > 0f -> "咬住了，稳一下"
+        frame.proximity > .25f && !frame.sizeReady -> if (frame.large) "太小了，靠近灯" else "太大了，贴近幕"
+        frame.guard > 0f -> "别动，等它自投罗网"
+        frame.beat == 0 -> "先封住它的去路"
+        else -> "它折回来了！截住龙珠"
     }
-    Scene.Missed -> "珠子落空"
+    Scene.Missed -> "它从你嘴边溜走了"
     Scene.Caught -> when {
-        frame.river.complete -> "灯火到家了"
-        frame.river.bump > 0f -> "水流把灯推回来了"
-        else -> "珠光落进了河里"
+        frame.river.complete -> "这次，有两条影子跟你回家"
+        frame.river.gate == 2 -> "水里还有一条小龙"
+        else -> "龙珠化作了河灯"
     }
 }
 
 private fun instruction(frame: StageFrame) = when (frame.scene) {
-    Scene.Ready -> if (frame.intro.played) "给青龙排一段走位，留一拍给下一位。" else "拖一下光扣，再停下来看看它。"
-    Scene.Recording -> "让青龙叼着珠子走到幕中，停一拍。"
-    Scene.Saved -> "第二遍，操纵赤龙与上一遍的自己搭戏。"
-    Scene.Playing -> if (frame.guard > 0.15f) "先等一拍，青龙会再探头。" else "让两只龙嘴的影子咬合，稳住半拍。"
-    Scene.Missed -> "回到交接前，青龙沿用原来的走位。"
-    Scene.Caught -> when {
-        frame.river.complete -> "两岸亮起，最后一盏灯靠了岸。"
-        frame.effectTime < 0.95f -> ""
-        else -> "捏住漂灯，往水纹亮起的地方送。"
+    Scene.Ready -> when {
+        frame.intro.played -> "看幕上的金线。那是你刚才挣扎的轨迹。"
+        frame.intro.tension < 1f -> "捏住龙嘴前的光扣，往任意一侧拉开。"
+        else -> "将光扣推向绢幕，让巨影吓它一跳。"
     }
+    Scene.Saved -> "执赤龙埋伏在金圈里。黑影会沿着金线来。"
+    Scene.Playing -> if (frame.large) "移到高处的金圈，向前推，放大赤龙。" else "移到低处的金圈，往回拉，缩小赤龙。"
+    Scene.Missed -> "保留上一关的进度，再试这段轨迹。"
+    Scene.Caught -> with(frame.river) { when {
+        complete -> "你留在水面上的那道影子，成了它回家的桥。"
+        gate < 2 -> if (targetSide>0) "捏住漂灯，往右岸送。" else "捏住漂灯，往左岸送。"
+        !centered -> "把灯带回河心。"
+        !raised -> "慢慢提灯，让桥拱起来。"
+        !spanning -> "向前推灯，让影子连到对岸。"
+        else -> "稳住灯，等小龙过桥。"
+    } }
 }
 
 private fun actionLabel(frame: StageFrame) = when (frame.scene) {
-    Scene.Ready -> "录青龙".takeIf { frame.intro.played }
-    Scene.Saved -> "重演"
-    Scene.Missed -> "倒回两秒"
-    Scene.Caught -> "再演一遍".takeIf { frame.river.complete }
-    Scene.Recording, Scene.Playing -> null
+    Scene.Ready -> "追上去".takeIf { frame.intro.played && frame.intro.sneeze <= 0f }
+    Scene.Saved -> "设伏"
+    Scene.Missed -> "倒回"
+    Scene.Caught -> null
+    Scene.Playing -> null
 }
 
 private class TheatreSounds(context: Context) : AutoCloseable {
@@ -418,7 +436,7 @@ private class TheatreSounds(context: Context) : AutoCloseable {
             else -> tap
         }
         val pitch = when (cue) {
-            Cue.Guard, Cue.Harbour -> 0.72f
+            Cue.Guard, Cue.Bite, Cue.Harbour -> 0.72f
             else -> 1f
         }
         val stream = pool.play(sample, 0.9f, 0.9f, if (cue == Cue.Catch) 2 else 1, 0, pitch)

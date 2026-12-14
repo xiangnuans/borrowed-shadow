@@ -1,36 +1,40 @@
-# 借影成戏 · 双龙戏珠
+# 借影成戏 · 咬尾、偷影、渡河
 
-PICO Spatial 原型。玩家从绢幕里借出青龙，先排练一段走位，再和自己刚排好的影戏搭档。绢幕使用原创青绿山水画面。龙偶的皮片、镂花、操纵杆、灯和戏台各自是空间实体。系统根据灯和影偶的位置计算幕上的影子。
+你拉出一条青龙，幕上的影子却咬住了它的尾巴。试试往不同方向挣脱。影子偷走的除了龙珠，还有你刚刚做过的动作。
 
-## 两个版本
+这是 Android Spatial 1.1 (2) 的独立试玩分支，基于 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。使用 API 35、arm64-v8a，包名为 `com.xiangnuan.shadowtheatre`。离线运行。主分支 1.0 和 [macOS Unity 预览](https://github.com/xiangnuans/borrowed-shadow/tree/unity) 保留旧玩法。
 
-- **参赛版本** · 仓库根目录是 Android Gradle 工程。使用 Kotlin、Compose 和 PICO Spatial SDK，模块为 `app`，包名 `com.xiangnuan.shadowtheatre`，v1.0 (1)，Android API 35，arm64-v8a。无需联网或登录。
-- **独立预览** · 同一作品的 [Unity 分支](https://github.com/xiangnuans/borrowed-shadow/tree/unity) 用于 macOS 预览。参赛时只选 main 的完整提交号，项目路径为仓库根目录。
+## 操作
 
-## 怎么玩
+| 幕 | 空间操作 | 模拟器键盘 |
+| --- | --- | --- |
+| 咬尾 | 拉出光扣，松开后再次捏住。横向或纵向拉开，再推向幕，保持片刻。 | 空格开场，向右 4 步、向上 3 步，再按 W 3 次。 |
+| 偷影 | 点「追上去」观察金线，点「设伏」开始。用赤龙堵住两处藏珠点。高处向幕推，低处往回拉，圈变青后让龙嘴停在圈内。 | 空格确认。方向键移动，W 放大，S 缩小。错过后空格倒回当前段。 |
+| 渡河 | 捏灯依次点亮两岸，回到河心，再抬高、前推，稳住灯让小龙过桥。 | 左右移动，回中线后上移 4 步，W 推 4 步，稳住 2.4 秒。空格重开。 |
 
-1. 捏住绢幕前的金色光扣，向自己拉，再松手。青龙会离开绢幕，停在手边。键盘可按空格体验开场。
-2. 左右拖动光扣再停手。青龙会用眼神追随，停手后先吸气，再打喷嚏散出金粉。完成这段互动后可以录青龙，5.2 秒后自动收录。键盘用左右方向键。
-3. 重演青龙，操纵赤龙跟进。方向键可移动，W 靠灯，S 靠幕。赤龙提前靠近时，青龙会护住宝珠。先让龙嘴对齐，再稳住半拍。咬合时可以看到下颌动作、两条龙各自回弹和宝珠移动。落珠后可倒回交接前两秒，沿用青龙原来的走位重试。
-4. 宝珠掉进从绢幕延伸出来的河里，成为一盏顺流走的莲灯。跟着水面亮起的纹路左右引导莲灯，两岸各点一组，最后回到河心。灯偏离路线时会撞水回摆，转向后还能接着走。
-5. 点「转台」或按 Tab，从侧后方观察光路与两只影偶的位置。
+转台或 Tab 查看幕后光路，再次切回幕前操作。时限仍然计时。短暂失手会让幼龙滑回，重新稳灯即可。第三幕最后出现两条影子。
 
-## 本地构建和验证
+## 玩法实现
 
-在具备 JDK 17、Android SDK 35、PICO Spatial SDK 6.3.4 的环境下，设置 ANDROID_HOME 指向 SDK 并在仓库根目录执行。首次构建需要下载依赖，离线缓存齐全可加 --offline。
+- `ShadowSession.kt` 在挣脱时按空间位移采样，轨迹只留在内存。用横、纵偏移的最大幅度和方向选择第一处藏珠点，并把轨迹贴合到两段路线。第二段反向重演。动作快慢经过统一处理，单段飞行 2 秒，整段可用时间 6.5 秒。
+- `StageOptics.kt` 计算灯、偶、幕的透视投影。大小和位置都符合条件才累计 18 步稳住时间，逻辑每秒 60 步。错过只重放当前段。
+- `LanternRun.kt` 分别处理左右、提灯和推灯。`OpticalRig.kt` 将灯的高度和深度映射到拱桥的高度和跨度，按桥面位置与切线移动幼龙。
+- `DragonSculpture.kt` 直接构造立体龙偶，头、眼睑、下颌可动。鳞甲、角箍、颊须、爪尖和尾鳍有独立几何。按法线采样玉色、鬃毛与角质色阶，`python3 tools/lacquer.py` 可重建三张色阶纹理。绢幕上的黑影为独立绘制的皮影角色。
+
+## 本地验证
+
+准备 JDK 17 和 Android SDK 35，设置 ANDROID_HOME。仓库不包含签名密钥或本机路径配置。
 
 ```sh
-./gradlew assembleRelease :app:testDebugUnitTest
-./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+PICO_EMULATOR_DIR=/path/to/emulator PICO_VERIFY_SERIAL=emulator-XXXX PICO_VERIFY_EVIDENCE=evidence/film python3 tools/verify-emulator.py --video-only
+PICO_VERIFY_EVIDENCE=evidence/film python3 tools/mix-recording.py
 ```
 
-云打包由仓库根目录生成单一未签名 Release APK，交由 Vibe Lab 签名。仓库不包含签名密钥或本机路径配置。手动安装时需要另行签名。模拟器用 Debug APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。`tools/verify-emulator.py` 使用虚拟键盘验证开场、护珠、落珠、重试、稳住接珠、灯撞岸和完整灯路。用 `PICO_EMULATOR_DIR` 指定含 system-images 和 skills 的模拟器目录，用 `PICO_VERIFY_SERIAL` 选择已启动的模拟器，用 `PICO_VERIFY_EVIDENCE` 设置录屏和日志路径。加 `--hand-opening` 会通过启用控制的模拟器测试服务，对开场注入注视和捏拉动作，再用虚拟键盘跑余下流程。加 `--spatial` 可在送灯后转至侧后方。回放视频的音轨用应用自身的音效文件按日志时间合成。
+验证脚本使用专用测试模拟器。它会安装 Debug APK，重启此应用，用键盘触发一次落空与重试，再完成过桥。指定一个可用的模拟器序列号。录屏无现场声音，混音脚本按日志用应用音效生成音轨。空间手势与帧率需另行用实体设备验证。Release 构建产生未签名安装包。
 
-Space Pro 上仍需验证真实手势、接珠手感与帧率。
-
-## 龙偶造型
-
-练习和重演时沿用 `DragonDesign.kt` 的皮影轮廓。青龙出幕镜头使用单视角深度网格，保留 ImageGen 原画的旧漆、鬃毛和眼睛细节，适合近正面观察。接珠后的近景使用 `DragonSculpture.kt` 的可动立体龙偶，鳞片、腹甲、龙角和下颌都有独立的网格，颈部、下颌和眼睑随动作变化。运行时使用的出幕颜色与深度资源分别为 `app/src/main/assets/dragon-opening-color.png` 和 `dragon-opening-depth.dat`。
+## 早期角色概念
+1.0 的青龙近景曾使用 ImageGen 原画制作的单视角深度网格。1.1 在开场和渡河统一使用可动的实体模型。以下为原版造型参考提示词。
 
 > Original character design sheet for one striking traditional Chinese long dragon as a real hand-cut and dyed leather shadow puppet, shown extremely clearly in a single right-facing side profile on a flat warm ivory silk background. Single hero fills the wide landscape frame composition, entire head, body and tail readable. Adult regal dragon, slender S-curve body, lean lizard/horse-like head and long level snout, subtly narrowed almond eye of amber under a pronounced brow, tapered swept branching bronze antlers, long fine orbital whiskers, three or four sharp layered streamers of mane, restrained small claws, patterned scales, dark jade and oxidation green with russet leather edges and warm old gold incised lines, late imperial Chinese artisan material quality. Antique yet vivid, competent brush/detail painting, intricate incised texture inside a strong legible silhouette, maintain balanced breathing space and beautiful shapes. An object physically 3 mm thick, with subtle side highlights and tiny rivets at appropriate places. No goofy eyes, no cute baby proportions, no generic cartoon mouth, no anime, no neon, no wings, no coin or pearl, no separate other objects, no frame, no text, no captions. Concept reference for 3D rebuild, never a screenshot or UI.
 

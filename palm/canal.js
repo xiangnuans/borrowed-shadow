@@ -1,3 +1,4 @@
+import {arrival} from './arrival'
 import {mirror} from './reflection'
 import * as T from 'three'
 import {setLights,skiff,lotus,teacup} from './craft'
@@ -11,9 +12,10 @@ export function waterway({scene,renderer,camera,room,fx,halo,gem,dragon,images})
  const flowers=[0,1,2].map(()=>lotus(craft))
  scene.add(craft)
  const reflected=mirror(renderer,camera,scene)
- const {root,head,neck,paw,eyes,jaw}=dragon
+ const {root}=dragon
+ const guest=arrival(scene)
  function atelier(s){
-  craft.visible=barge.visible=false;bowl.visible=root.visible=true
+  guest.stage.visible=craft.visible=barge.visible=false;bowl.visible=root.visible=true
   bowl.scale.setScalar(.88);root.scale.setScalar(1);root.rotation.set(0,0,0)
   halo(room,cup.x,-299,206,51,'#0b0602ee')
   if(s.mode==='tea'||s.mode==='dive'){
@@ -121,7 +123,8 @@ export function waterway({scene,renderer,camera,room,fx,halo,gem,dragon,images})
  function crossing(s){
   const {t,age:u,mode,orb:p}=s
   bowl.visible=false;craft.visible=barge.visible=true
-  root.visible=mode==='ascend'
+  root.visible=false
+  guest.stage.visible=false
   water(s)
   if(mode==='canal'){
    gem(p.x,p.y,15+2*sin(t*3))
@@ -145,19 +148,11 @@ export function waterway({scene,renderer,camera,room,fx,halo,gem,dragon,images})
    lanterns(s,age)
    halo(fx,moon.x,moon.y,178,178,'rgba(254,236,165,'+(.4+.53*max(0,1-age))+')')
    if(age<2.1)ripple(fx,moon.x,moon.y,age/2.1,672,1)
-   if(root.visible){
-    const k=ease((u-.18)/5.32),a=PI*k
-    const size=.013+1.18*ease(k*1.33)
-    root.scale.setScalar(size);root.position.set(5+1640*k*k*k-297*sin(a),59+150*sin(PI*k*1.2)+68*sin(PI*k*3),720)
-    root.rotation.z=.42*cos(PI*k*3.14)
-    neck.rotation.z=.21*sin(t*3);dragon.bend.value.set(0,0,0)
-    head.rotation.y=-1.43+.98*ease(k*3.7);head.rotation.x=.12
-    eyes.scale.y=1;neck.position.set(0,0,0)
-    jaw.rotation.z=-.1-.26*sin(a);paw.rotation.z=.73
-    halo(room,root.position.x,root.position.y,212*size,186*size,'#ffe9a339')
-   }
+   guest.draw(age,s.tip)
+   const k=ease(age/2.85)
+   halo(room,guest.stage.position.x,guest.stage.position.y,26+213*k,24+185*k,'#ffe9a331')
   }
-  reflected(t,root,[barge,...craft.children])
+  reflected(t,guest.stage,[barge,...craft.children])
  }
- return {atelier,reveal,crossing}
+ return {atelier,reveal,crossing,ready:guest.ready,guest:guest.stage}
 }

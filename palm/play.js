@@ -189,9 +189,9 @@ window.addEventListener('blur',up)
 function advance(dt){
  while(dt>1e-7){const d=min(dt,1/90);elapsed+=d;step(d);dt-=d}
 }
-Promise.all(imgs.map(i=>i.decode())).then(()=>{
+Promise.all([river.ready,...imgs.map(i=>i.decode())]).then(()=>{
  drawHand();render()
- if(manual){window.preview={s,aim,down,up,advance,render,stats:renderer.info.render,tape:()=>mixTape(events,elapsed)};return}
+ if(manual){window.preview={guest:river.guest,s,aim,down,up,advance,render,stats:renderer.info.render,tape:()=>mixTape(events,elapsed)};return}
  let last=performance.now()
  function loop(now){advance(min(.09,(now-last)/1000));last=now;render();requestAnimationFrame(loop)}
  requestAnimationFrame(loop)

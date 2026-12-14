@@ -1,0 +1,35 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const lite=process.argv[2]==='lite'
+const file=path.join(__dirname,'../evidence/loong/Yuxie'+(lite?'-lite':''))
+const data=fs.readFileSync(file+'.glb')
+const meta=JSON.parse(data.subarray(20,20+data.readUInt32LE(12)).toString())
+assert.equal(meta.skins[0].joints.length,62)
+assert.equal(meta.meshes.length,lite?1:5)
+assert.equal(meta.animations.length,1)
+console.log('Animation channels',meta.animations[0].channels.length,'Flight:',meta.nodes.findIndex(q=>q.name==='Flight'))
+const {chromium}=require('playwright')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist','--enable-webgl','--use-angle=metal','--disable-background-networking']})
+ try{
+ const page=await b.newPage({viewport:{width:1100,height:654}})
+ const errors=[]
+ page.on('pageerror',e=>{errors.push(String(e));console.error(String(e))})
+ await page.route('https://**',route=>route.abort())
+ await page.goto('file://'+file+'.html')
+ await page.waitForFunction(()=>document.getElementById('tick').textContent.includes('144'),null,{timeout:18000})
+ const snap=async name=>{await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));await page.screenshot({path:file+'-'+name+'.png'})}
+ const seek=async n=>page.locator('#scrub').evaluate((o,n)=>{o.value=n;o.dispatchEvent(new Event('input'))},n)
+ await seek(139);await snap('body')
+ await page.setViewportSize({width:390,height:844});await snap('vertical');await page.setViewportSize({width:1100,height:654})
+ await page.click('#bones');await page.click('#still');await seek(36);await snap('rig')
+ await page.click('#speed');await page.click('#run')
+ await page.waitForFunction(()=>Number(document.querySelector('#scrub').value)>39)
+ await page.click('#run')
+ await page.mouse.move(605,210);await page.mouse.down();await page.mouse.move(725,260,{steps:4});await page.mouse.up()
+ await snap('rotate')
+ await page.click('#reset');await page.waitForFunction(()=>Number(document.querySelector('#scrub').value)<32)
+ await seek(144);await page.click('#run')
+ await page.waitForFunction(()=>Number(document.querySelector('#scrub').value)<32)
+ assert.deepEqual(errors,[]);console.log('scrub, play, pause, bones, lock, orbit, replay OK')
+ }finally{await b.close()}
+})()

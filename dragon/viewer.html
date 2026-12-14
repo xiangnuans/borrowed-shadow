@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-Hans"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>雨歇 · 借影成戏</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%}body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 55% 42%,#1c3c43,#07151c 56%,#040a10 86%);color:#f1ddbd;font:14px/1.5 system-ui;user-select:none}
+canvas{position:fixed;inset:0;cursor:grab}canvas:active{cursor:grabbing}
+header,aside,footer{position:fixed;z-index:1}header{top:5vh;left:5vw;pointer-events:none}
+h1{margin:4px 0 0;font:400 clamp(34px,5vw,70px)/1.15 'Songti SC',serif;letter-spacing:.14em}small{color:#b6c8c7;font-size:12px;letter-spacing:.29em}
+aside{right:5vw;top:5vh;display:flex;gap:10px}
+button{font:inherit;background:#0c2026a8;color:#e1d6c1;border:1px solid #d4b48657;border-radius:5px;cursor:pointer;padding:8px 14px;min-height:38px}button:hover,button[aria-pressed=true]{background:#ebcf9d;color:#19242a}
+footer{left:5vw;right:5vw;bottom:4.6vh;display:grid;gap:15px}
+.row{display:flex;align-items:center;gap:15px}input{flex:1;margin:0;min-width:60px;cursor:pointer;accent-color:#edc185}output{font:13px ui-monospace,monospace;color:#c4cfd1}
+#cue{font:20px 'Songti SC',serif;letter-spacing:.15em}#hint{margin-left:auto;color:#99b5b8;letter-spacing:.09em;font-size:12px}
+@media(max-width:580px){.row{gap:8px}aside{gap:4px}button{font-size:12px;padding:7px 10px}output{font-size:11px}small{font-size:10px}#hint{letter-spacing:0}h1{font-size:32px}}
+@media(max-height:510px){footer{bottom:2vh;gap:4px}aside,header{top:2vh}h1{font-size:29px}button{padding:4px 10px;min-height:30px}}
+</style>
+<header><small>借影成戏 · 青龙</small><h1>雨歇</h1></header>
+<aside><button id="bones" aria-pressed="false">骨架</button><button id="still" aria-pressed="false">锁定位置</button><button id="reset">复位</button></aside>
+<footer><div class="row"><span id="cue">载入中</span><span id="hint">拖动旋转 · 滚轮缩放</span></div>
+<div class="row"><button id="run">暂停</button><input id="scrub" type="range" min="1" max="144" value="1" step="1" aria-label="帧"><output id="tick"></output><button id="speed">1.0 ×</button></div></footer>
+<script id="model" type="application/octet-stream">GLB64</script>
+<script>/*JS*/</script></html>

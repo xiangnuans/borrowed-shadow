@@ -38,3 +38,7 @@ node live.cjs
 ```sh
 ffmpeg -framerate 24 -i ../evidence/canal/playback/%04d.jpg -f s16le -ar 24000 -ac 1 -i ../evidence/canal/playback/track.raw -c:v libx264 -pix_fmt yuv420p -crf 16 -c:a aac -movflags +faststart demo.mp4
 ```
+
+## 雨歇 · 出桥动作
+
+捞月后会出现用 Blender 分段绑定的青龙。等待它回礼，移动指针可以让它仰头、低头或回看，再点画面返回作坊。开场幼龙沿用上版。这里用的是 [雨歇的轻量模型](../dragon/README.md)，构建时直接内联二进制资源。新的录屏须重新制作，旧录屏保留原来的动作。

@@ -1,9 +1,11 @@
+import {riverStart,cross,riverHint} from './river-state.js'
 const {sin,cos,max,min,hypot,exp,PI}=Math
 export const clamp=(v,l=0,h=1)=>max(l,min(h,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>clamp(t)**2*(3-2*clamp(t))
+const atanForClaw=p=>Math.atan2(p.y+212,max(95,p.x+265))
 const dist=(a,b)=>hypot(a.x-b.x,a.y-b.y)
 const between=(a,b,t)=>({x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)})
 export function fresh(){
- return {mode:'lure',age:0,t:0,orb:{x:112,y:-26},tip:{x:210,y:16},held:false,focus:0,miss:0,
+ return {...riverStart(),mode:'lure',age:0,t:0,orb:{x:112,y:-26},tip:{x:210,y:16},held:false,focus:0,miss:0,
     bite:{x:82,y:132},gap:.19,reach:0,pull:0,flash:0,grab:0,open:0,failed:false,played:false}
 }
 export function game(sound){
@@ -16,8 +18,8 @@ export function game(sound){
   s.tip={x:clamp(x,-730,730),y:clamp(y,-394,394)}
  }
  function down(){
-   if(s.mode==='won'&&s.age>1.6){Object.assign(s,fresh());sound('bell');return}
-   if(s.held)return
+   if(s.mode==='festival'&&s.age>.7){Object.assign(s,fresh());sound('bell');return}
+   if(s.held||['ascend','festival','won','dive'].includes(s.mode))return
    s.held=s.played=true
    if(s.mode==='lure')sound('bell')
    if(s.mode==='hunt')tryGrip()
@@ -88,7 +90,14 @@ export function game(sound){
    if(u>=1.05){s.flash=1;change('won','chime')}
   }else if(s.mode==='won'){
    s.orb={x:-59+18*ease(u),y:-71-65*ease(u)+4*sin(4*t)}
-  }
+   if(u>1.38){s.held=false;change('tea','bell')}
+  }else cross(s,dt,change,sound)
+  const rub=s.mode==='lure'&&s.held?clamp((96-dist(s.orb,{x:-206,y:35}))/56):0
+  if(!s.pet&&rub>.75){s.pet=true;sound('purr')}
+  if(rub<.15)s.pet=false
+  s.smile=mix(s.smile,rub,1-exp(-dt*9))
+  s.lean=mix(s.lean,s.reach,1-exp(-dt*5))
+  s.swipe=mix(s.swipe,clamp(atanForClaw(s.orb),-.15,.95),1-exp(-dt*8))
   s.reach=mix(s.reach,clamp((285-dist(s.orb,{x:-68,y:-59}))/200),1-exp(-dt*5))
   s.grab=mix(s.grab,s.mode==='pull'?1:0,chase)
  }
@@ -97,8 +106,8 @@ export function game(sound){
    case 'lure':return s.miss?'扑空了！再把珠子放到鼻尖试试':!s.played?'按住龙珠，逗逗掌中的小龙':s.age>3&&s.focus<.2?'把珠子靠近它的鼻尖':''
    case 'hunt':return s.failed?'抓住后别松手，往外一拽':'用你的手影，夺回龙珠'
    case 'pull':return '别松手，往外拉'
-   case 'won':return s.age>1.6?'影归其主　·　轻点再逗一次':''
-   default:return ''
+   case 'won':return ''
+   default:return riverHint(s)
   }
  }
  return {s,aim,down,up,step,caption}

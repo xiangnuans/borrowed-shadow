@@ -4,19 +4,24 @@ const {cos,sin,PI,pow,abs,max}=Math, tau=2*PI,V=(...a)=>new T.Vector3(...a)
 export const pearl={value:V(0,0,100)}, clock={value:0}
 let seed=133
 const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+const bend={value:V()}
 const skin=new T.ShaderMaterial({
- uniforms:{pearl,clock},vertexColors:true,side:T.DoubleSide,
+ uniforms:{pearl,clock,bend},vertexColors:true,side:T.DoubleSide,
  vertexShader:`
  varying vec3 N,P,C,L;
- attribute float hair, curl;
+ attribute float hair, curl, spine;
+ uniform vec3 bend;
  uniform float clock;
  void main(){
    L=position;
-   vec3 p=position;
+   vec3 p=position+spine*bend;
+   p.x+=spine*(1.-spine)*12.*sin(clock*2.6);
+   p.y+=spine*(1.-spine)*10.*sin(clock*2.6+1.);
+   p.y-=hair*bend.y*.32;
    p.y+=curl*(6.*sin(clock*2.45+position.x*.023)+3.*cos(clock*1.3));
    p.x+=curl*7.*sin(clock*1.5+position.y*.036);
    p.z+=curl*6.*cos(clock*2.3+position.x*.03);
-   p.y+=hair*(sin(position.x*.033+clock*3.+position.z*.032)*4.+sin(clock*2.)*3.);
+   p.y+=hair*(sin(position.x*.034+clock*3.7+position.z*.033)*6.+sin(clock*2.+position.x*.018)*4.);
    p.z+=hair*4.*sin(position.x*.02+clock*2.);
    N=mat3(modelMatrix)*normal;
    P=(modelMatrix*vec4(p,1.)).xyz; C=color;
@@ -62,7 +67,7 @@ export function sculpt(){
   const o=new T.Group();par.add(o);o.position.set(x,y,z);return o}
  const neck=group(root),head=group(neck),jaw=group(head,42,-13),eyes=group(head,75,17),paw=group(root,-31,-115,-45)
  // one indexed surface batch for each moving bone
- const buckets=new Map()
+ const buckets=new Map(),wrist=group(paw,142,-31,-76),digits=[]
  function batch(o,g,col,flex=0,tone){
   g.deleteAttribute('uv')
   const p=g.attributes.position,c=[],h=[],base=new T.Color(col)
@@ -71,6 +76,12 @@ export function sculpt(){
    c.push(base.r*k,base.g*k,base.b*k)
    h.push(flex?flex(i):0)
   }
+  const factor=Array.from({length:p.count},(_,i)=>{
+   if(o!==root||p.getX(i)<-125||p.getZ(i)>85)return 0
+   const u=Math.max(0,Math.min(1,(p.getY(i)+166)/132))
+   return u*u*(3-2*u)
+  })
+  g.setAttribute('spine',new T.Float32BufferAttribute(factor,1))
   g.setAttribute('curl',new T.Float32BufferAttribute(Array.from({length:p.count},(_,i)=>o===root?Math.min(2,Math.max(0,-p.getX(i)/185-.32)):0),1))
   g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('hair',new T.Float32BufferAttribute(h,1))
   if(!buckets.has(o))buckets.set(o,[])
@@ -189,16 +200,23 @@ export function sculpt(){
    const px=ax+(x-ax)*k,py=ay+(y-ay)*k
    oval(arm,i===3?brass:blue,px+dx,py+dy,s*(100+21*k-(s>0?0:45)),10,17-i,17-i,s>0?-.73:.45)
   }
-  limb([[x-12,y,121,12],[x,y,120,16],[x+19,y-4,123,11]],brass)
+  const palm=s>0?root:wrist
+  const palmPart=(o,ps,c)=>{
+   if(s>0)limb(ps,c)
+   else tube(o,c,ps.map(([px,py,pz,r])=>[px-x,py-y,121-pz,r]))
+  }
+  palmPart(palm,[[x-12,y,121,12],[x,y,120,16],[x+19,y-4,123,11]],brass)
   for(let i=-1;i<=1;i++){
    const a=x+49-abs(i)*15,b=y-i*23-6,z=121+i*19
-   limb([[x+7,y,121,8],[a-17,b+6,z,6],[a,b,z,4]],jade)
-   limb([[a-3,b,z,5],[a+11,b-2,z+2,3],[a+13,b-20,z+1,.1]],ochre)
+   const claw=s>0?root:group(wrist)
+   if(s<0)digits.push({claw,i})
+   palmPart(claw,[[x+7,y,121,8],[a-17,b+6,z,6],[a,b,z,4]],jade)
+   palmPart(claw,[[a-3,b,z,5],[a+11,b-2,z+2,3],[a+13,b-20,z+1,.1]],ochre)
   }
  }
  for(const [bone,parts] of buckets){
   const mesh=new T.Mesh(mergeGeometries(parts),skin); bone.add(mesh)
   parts.forEach(g=>g.dispose())
  }
- return {root,head,jaw,eyes,paw,neck}
+ return {root,head,jaw,eyes,paw,neck,bend,digits,wrist}
 }

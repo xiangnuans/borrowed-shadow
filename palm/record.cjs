@@ -1,7 +1,7 @@
 const fs=require('fs')
 module.exports=async page=>{
  await page.reload();await page.waitForFunction(()=>window.preview)
- const out='../evidence/playback'
+ const out='../evidence/canal/playback'
  fs.mkdirSync(out,{recursive:true})
  await page.evaluate(()=>{
   const c=document.createElement('canvas')
@@ -18,7 +18,27 @@ module.exports=async page=>{
     let u=(t-a[0])/(b[0]-a[0]);u=u*u*(3-2*u)
     g.aim(lerp(a[1],b[1],u),lerp(a[2],b[2],u))
     if(index===17)g.down()
-   }else if(!start){
+   }else if(s.mode==='tea'){
+    g.aim(lerp(-41,343,(s.age-.15)/.91),lerp(-136,-193,(s.age-.15)/.91)+Math.sin(Math.min(1,Math.max(0,(s.age-.15)/.91))*Math.PI)*114)
+    if(!s.held)g.down()
+   }else if(s.mode==='dive'){g.up()}
+   else if(s.mode==='canal'){
+    const a=s.age-.48
+    if(a>0){
+     const points=[[-97,-240],[-493,-143],[104,-317],[472,-89]]
+     const i=Math.min(2,Math.floor(a/2.1))
+     const k=Math.min(1,(a-2.1*i)/1.24),w=k*k*(3-2*k)
+     g.aim(lerp(points[i][0],points[i+1][0],w),lerp(points[i][1],points[i+1][1],w))
+     if(!s.held)g.down()
+    }
+   }else if(s.mode==='moon'){
+    if(s.age>.97){
+     const k=Math.min(1,Math.max(0,(s.age-1.24)/1.68))
+     g.aim(36-106*Math.sin(k*Math.PI),lerp(-137,373,k*k*(3-2*k)))
+     if(!s.held)g.down()
+    }
+   }else if(['ascend','festival'].includes(s.mode)){g.up()}
+   else if(!start){
     g.up()
     if(s.mode==='hunt'){
      g.aim(lerp(-31,s.orb.x,s.age/1.24),lerp(-71,s.orb.y,s.age/1.24))
@@ -37,10 +57,10 @@ module.exports=async page=>{
    return c.toDataURL('image/jpeg',.94).split(',')[1]
   }
  })
- for(let i=0;i<24*14;i++){
+ for(let i=0;i<24*33;i++){
   const data=await page.evaluate(()=>frame())
   fs.writeFileSync(out+'/'+String(i).padStart(4,'0')+'.jpg',Buffer.from(data,'base64'))
  }
  fs.writeFileSync(out+'/track.raw',Buffer.from(await page.evaluate(()=>preview.tape()),'base64'))
- if(await page.evaluate(()=>preview.s.mode!=='won'))throw Error('replay did not finish')
+ if(await page.evaluate(()=>preview.s.mode!=='festival'))throw Error('replay did not finish')
 }

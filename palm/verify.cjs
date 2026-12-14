@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  await page.waitForFunction(()=>!!window.preview,null,{timeout:22000})
  const frame=async(t,name)=>{
   const state=await page.evaluate(t=>{preview.advance(t);preview.render();return preview.s},t)
-  if(name){console.log(name,state.mode,state.orb);await page.screenshot({path:'../evidence/'+name+'.png'})}
+  if(name){console.log(name,state.mode,state.orb);await page.screenshot({path:'../evidence/canal/'+name+'.png'})}
   return state
  }
  const move=(x,y)=>page.mouse.move(640+x*.8,360-y*.8)
@@ -25,7 +25,28 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  h=await mode(.43,'retry','hunt')
  await move(h.orb.x,h.orb.y);await page.mouse.down();await move(h.orb.x+95,h.orb.y-80);await mode(.18,'tug','pull')
  await move(h.orb.x+170,h.orb.y-190);await mode(.54,'free','free');await page.mouse.up()
- await mode(1.68,'won','won');await frame(.64);await page.mouse.click(631,421);await mode(.08,'','lure')
+ await mode(1.68,'won','won');await mode(.64,'tea','tea')
+ await move(-41,-138);await page.mouse.down()
+ await move(343,-193);await mode(.85,'dive','dive');await page.mouse.up()
+ let r=await mode(1.65,'water','canal')
+ await mode(2,'still','canal')
+ assert.equal(r.lit,0)
+ for(const [idx,f] of r.lotus.entries()){
+  await move(f.x,f.y);await page.mouse.down()
+  r=await frame(idx===2?1.38:2.34,'blossom'+idx)
+  assert.equal(r.lit,idx+1)
+  await page.mouse.up()
+ }
+ await mode(2,'reflection','moon')
+ await move(34,373);await page.mouse.down();await mode(.51,'','moon');await page.mouse.up()
+ await move(36,-137);await page.mouse.down();await frame(.1);await move(21,142)
+ await mode(.42,'lift','moon');await page.mouse.up()
+ r=await mode(1,'','moon');assert.ok(Math.abs(r.orb.y+137)<14)
+ await move(36,-137);await page.mouse.down();await frame(.14);await move(34,373)
+ await mode(2.18,'rise','ascend');await page.mouse.up()
+ await mode(1.32,'dragon','ascend')
+ await mode(3.59,'festival','festival')
+ await page.mouse.click(631,421);r=await mode(.08,'restart','lure');assert.equal(r.lit,0)
  assert.deepEqual(errors,[])
  if(process.argv.includes('--movie'))await require('./record.cjs')(page)
  }finally{await browser.close()}

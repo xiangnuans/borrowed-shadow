@@ -15,11 +15,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  console.log('2s sampled rAF',fps)
  await page.mouse.move(730,422);await page.mouse.down()
  await page.mouse.move(478,372,{steps:6});await page.waitForTimeout(350)
- await page.screenshot({path:'../evidence/rub.png'})
+ await page.screenshot({path:'../evidence/canal/rub.png'})
  await page.mouse.move(616,448,{steps:8})
  await page.waitForFunction(()=>document.querySelector('p').textContent.includes('手影'),null,{timeout:14000})
  await page.mouse.up()
- await page.screenshot({path:'../evidence/live-hand.png'})
+ await page.screenshot({path:'../evidence/canal/live-hand.png'})
  assert.deepEqual(errors,[])
  console.log('live gesture OK')
  }finally{await browser.close()}

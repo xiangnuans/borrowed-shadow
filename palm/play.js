@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {waterway} from './canal'
+import canal from './art/canal.jpg'
 import studio from './art/studio.jpg'
 import palm from './art/palm.webp'
 import {sculpt,pearl,clock} from './dragon'
@@ -24,8 +26,8 @@ function resize(){
  }
 }
 resize();onresize=resize
-const imgs=[studio,palm].map(src=>{const i=new Image();i.src=src;return i})
-const pearlPos={x:120,y:-33},cursor={...pearlPos}
+const imgs=[studio,palm,canal].map(src=>{const i=new Image();i.src=src;return i})
+const river=waterway({scene,renderer,camera,room,fx,halo,gem,dragon,images:imgs})
 function halo(ctx,x,y,w,h,color,edge='rgba(0,0,0,0)'){
  ctx.save();ctx.translate(x,-y);ctx.scale(w,h)
  const g=ctx.createRadialGradient(0,0,0,0,0,1)
@@ -112,20 +114,35 @@ function drawHand(){
  halo(paint,-280,-318,83,34,'#140502d5');halo(paint,-563,-228,100,140,'#100800e3')
 }
 function render(){
+ const label=caption()
+ if(label!==hint.textContent)hint.textContent=label
+ hint.style.opacity=label?1:0
+ renderScene()
+}
+function renderScene(){
  const {t,orb,mode,reach,age}=s,{x,y}=orb
  clock.value=t;pearl.value.set(x,y,92)
+ fx.clearRect(-800,-450,1600,900)
+ if(['canal','moon','ascend','festival'].includes(mode)){river.crossing(s);return}
  room.drawImage(imgs[0],-800,-450,1600,900)
  halo(room,0,380,880,700,'#8f421947');halo(room,694,-91,115+9*sin(7*t),142,'#f578143c')
- shadow()
+ if(!["won","tea","dive"].includes(mode))shadow()
  room.drawImage(hand,-850,60,950,475)
- fx.clearRect(-800,-450,1600,900)
- const rub=mode==="lure" && s.held ? clamp((90-hypot(x+206,y-35))/60) : 0
+ river.atelier(s)
+ const rub=s.smile
  const won=mode==='won',delight=won?smooth(age/.6):0
  const flinch=mode==='snatch'?sin(clamp(age/.8)*PI):0
  const gaze=clamp(atan2(y+65,max(100,x+270)),-.38,.88)
  root.position.set(-271,-48+2.3*sin(t*2.34),0)
  neck.rotation.z=gaze*.69+.03*sin(t*2.4)+flinch*.21-.09*delight+.146*rub
- neck.position.set(23*reach-21*flinch,9*reach+4*sin(t*2.34)-delight*13,0)
+ const lunge=mode==='strike'?sin(PI*clamp(age/.55)):0
+ const lift=9*s.lean+4*sin(t*2.34)-delight*13+17*lunge+rub*9
+ neck.position.set(29*s.lean-21*flinch+14*lunge,lift,0)
+ dragon.bend.value.copy(neck.position)
+ dragon.digits.forEach(({claw,i})=>{
+  claw.rotation.z=-.27*s.lean+.42*flinch-.19*lunge-.28*rub
+  claw.rotation.y=i*(.13*s.lean+.11*flinch)
+ })
  head.rotation.y=-.43+.16*reach-.36*flinch-.23*delight+.045*sin(t*2.9)
  head.rotation.x=.08+.18*flinch+.07*sin(t*2.1)
  head.scale.setScalar(1.1)
@@ -135,7 +152,11 @@ function render(){
  eyes.position.y=17+gaze*5
  const snap=mode==='miss'?sin(PI*clamp(age/.55)):0
  jaw.rotation.z=-.045-.13*reach-.27*flinch-.29*s.open+.025*sin(t*3)+.04*delight-.19*snap
- paw.rotation.z=.18+.49*reach+.11*sin(3*t)+.36*flinch+.32*snap-.39*delight-.31*rub
+ paw.rotation.z=.04+.34*s.lean+.49*s.swipe+.047*sin(3*t)+.36*flinch+.27*snap-.32*delight-.27*rub
+ paw.rotation.y=-.19*s.lean+.058*sin(t*2)
+ paw.position.x=-31+18*s.lean-12*flinch
+ paw.position.y=-115+lift*.69
+ dragon.wrist.rotation.z=-.48*paw.rotation.z+.18*flinch-.37*delight+.18*s.lean
  renderer.render(scene,camera)
  if(s.pull>0&&mode==='pull'){
   fx.strokeStyle='#ffdb75';fx.lineWidth=1.2
@@ -155,9 +176,6 @@ function render(){
   const q=(age*.37+i*.173)%1
   halo(fx,x+sin(i*42+q*3)*(34+q*225),y+q*425,3,4,'rgba(255,205,100,'+sin(q*PI)+')')
  }
- const label=caption()
- if(label!==hint.textContent)hint.textContent=label
- hint.style.opacity=label?1:0
 }
 function input(e){
  const r=stage.getBoundingClientRect()

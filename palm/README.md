@@ -1,26 +1,40 @@
-# 借影成戏 · 掌中龙
+# 借影成戏 · 盏中江南
 
-Mac 浏览器交互样片，独立于 Android Spatial 和 Unity。双击交付的单文件 HTML 即可离线玩。需要 WebGL 2，建议使用 Chrome。首个按压动作开启声音。
+在 Mac 的 Chrome 中打开交付的单文件 HTML 即可离线玩，需要 WebGL 2。首次按下鼠标后开启雨声和音效。全程用鼠标或触控板按住拖动，无须键盘。
 
-按住鼠标或触控板拖动龙珠。先用珠子蹭小龙的额头，再停到鼻尖附近。观察幕上的眼睛和嘴，及时撤开可以骗它扑空。如果珠子被叼走，把手影移到珠子上，按住再向任意方向拉开约画面宽度的九分之一。半路松手会被抢回，可以立刻再抓。珠子回到手心后等提示出现，点一下重玩。
+### 玩法
 
-## 制作与范围
+1. 拿珠子蹭小龙的额头，再停到它的鼻尖附近。留意身后的影子，张嘴时抽走珠子能骗它扑空。
+2. 被叼走以后，用手影抓住龙珠，向外拽。如果没拉够距离就松手，试试再抓一次。
+3. 把珠子带到右边的茶盏。进入水乡后拖动珠子引船靠近三朵睡莲，先后顺序随意。船体有惯性，松手后会慢慢停下。
+4. 灯全亮后，按住水中的月亮送回天上的光圈。错过时，月影会回到水面。看过放灯，单击重玩。
 
-- dragon.js 生成三维网格、移动关节、鬃毛和尾部顶点动画，使用自定义材质模拟漆面、磨损与珠光。没有用概念图替代三维角色。
-- play.js 将龙头模型单独投影到屏幕空间，附加影颈、眼和手影。房间与左手为固定视角的两张静态素材，生成记录在 art/credits.txt。右手由指针位置驱动。没有头显定位、裸手追踪、房间漫游或茶碗水乡关卡。
-- game.js 负责停留引诱、扑击锁定、躲闪、抢夺及重试。sound.js 生成环境雨声与短音效。
-- 本目录不是 PICO 安装包，未替代原工程入口。
+### 制作范围
 
-## 复现
+- dragon.js 建立三维网格、移动颈部、腕部、爪趾和眼睛，使用自定义材质模拟漆面、磨损和珠光。play.js 另渲染龙影，附加手影。
+- craft.js 建立瓷盏、乌篷船、花瓣和灯芯。river-state.js 控制引船、船尾波纹、睡莲让路和捞月。reflection.js 在屏幕空间渲染船与花的镜像，叠加水面扰动。canal.js 负责夜景合成和飞龙出桥。sound.js 合成雨声和事件音效。
+- 摄像机视角固定。作坊、托掌和水乡远景使用静态素材，提示词见 art/credits.txt。水面叠加程序生成的高光、波纹和模型倒影。船的位置与水面交互按二维平面计算。未接入裸手追踪或实体头显。本样片独立于 Android Spatial 及 Unity 工程，未更改参赛入口。
 
-在本目录运行 npm install 和 npm run build。打开 build.html。构建时 Three.js 和素材均内联，保留 Three.js 许可。测试使用本机 Chrome 和 Playwright，先在上一级建立 evidence 目录。
+### 本地重建和验证
 
-- npm test 用浏览器鼠标事件驱动游戏，固定时间步，核对扑空、被抢、松手、重试、成功和再开一局。
-- node live.cjs 在正常页面上运行两秒帧回调采样和一次引诱，单独检查实时输入。
-- node verify.cjs --movie 以 24 fps 固定时间步重演操作，导出画面与同一音效事件的离线混音。视频不是设备录屏或性能基准。需要约 150 MB 临时空间。
-
-如有 ffmpeg，可用以下命令编码演示。
+使用 Node 24 与本机 Chrome。进入源码目录运行以下命令。
 
 ```sh
-ffmpeg -framerate 24 -i ../evidence/playback/%04d.jpg -f s16le -ar 24000 -ac 1 -i ../evidence/playback/track.raw -c:v libx264 -pix_fmt yuv420p -crf 16 -c:a aac -movflags +faststart demo.mp4
+npm install
+npm run build
+mkdir -p ../evidence/canal
+node routes.mjs
+npm test
+node live.cjs
+```
+
+- build.html 已内联 Three.js、许可和素材。
+- routes.mjs 以六种顺序验证点灯通关、未入盏、静置不亮、奖励只触发一次和重开。
+- verify.cjs 使用固定时间步与浏览器鼠标事件，检验扑空、被抢、松手重试、入盏、三朵莲灯、捞月失败与通关重玩。live.cjs 在正常运行的页面检查前半段实时操作。
+- node verify.cjs --movie 使用脚本驱动同一套游戏逻辑，以每秒 24 帧导出 33 秒演示，音轨由游戏事件离线合成。回放不反映设备实时帧率。
+
+有 ffmpeg 时可以用以下命令编码。
+
+```sh
+ffmpeg -framerate 24 -i ../evidence/canal/playback/%04d.jpg -f s16le -ar 24000 -ac 1 -i ../evidence/canal/playback/track.raw -c:v libx264 -pix_fmt yuv420p -crf 16 -c:a aac -movflags +faststart demo.mp4
 ```

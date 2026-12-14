@@ -27,6 +27,18 @@ function synth(c,out,start,name){
   note(f,g,d,l);note(f*2.012,g*.32,d*.56,l);note(f*3.91,g*.12,d*.37,l)
   note(f*.998,g*.22,d,l+.1)
  }
+ if(name==='purr'){note(186,.18,.76,0,271,'triangle');note(284,.15,.6,.23,166)}
+ if(name==='drop'){note(290,.37,.41,0,1160);note(420,.2,.43,.11,923);bell(1318,.13,1.34,.25)}
+ if(name==='water')bell(220,.24,2.44)
+ if(name.startsWith('bloom')){
+  const pitch=[0,392,494,587][Number(name.at(-1))]
+  bell(pitch,.3,2.3);bell(pitch*1.5,.16,1.75,.17)
+ }
+ if(name==='moon'){bell(220,.29,2.6);bell(880,.13,1.7,.43)}
+ if(name==='rise'){
+  note(65,.39,3.8,0,196,'triangle')
+  ;[196,294,392,494,587,784,988,1175,1568,1976].forEach((n,i)=>bell(n,.23,3.4,.29*i))
+ }
  if(name==='bell')bell(660,.25,1.8)
  if(name==='rustle'){note(72,.5,1.1,0,212,'triangle');note(340,.12,.7,.05,53)}
  if(name==='snap'){note(129,.8,.62,0,37);note(811,.25,.19,0,65,'triangle');note(182,.3,.42,.045,48)}

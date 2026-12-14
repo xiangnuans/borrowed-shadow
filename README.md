@@ -5,7 +5,7 @@ PICO Spatial 原型。玩家从绢幕里借出青龙，先排练一段走位，�
 ## 两个版本
 
 - **参赛版本** · 仓库根目录是 Android Gradle 工程。使用 Kotlin、Compose 和 PICO Spatial SDK，模块为 `app`，包名 `com.xiangnuan.shadowtheatre`，v1.0 (1)，Android API 35，arm64-v8a。无需联网或登录。
-- **独立预览** · 用 Unity 6000.3.30f1 打开 `unity-game/`，加载 `Assets/Scenes/BorrowedShadowGame.unity`，点击 Play。macOS 构建入口是 `BuildShadowPreview.Build`，需传入 `-shadowApp /absolute/path/BorrowedShadow.app`。构建会重新生成场景，请在干净的工作副本中执行。此目录不参与根项目的 Gradle 构建。
+- **独立预览** · 同一作品的 [Unity 分支](https://github.com/xiangnuans/borrowed-shadow/tree/unity) 用于 macOS 预览。参赛时只选 main 的完整提交号，项目路径为仓库根目录。
 
 ## 怎么玩
 
@@ -20,10 +20,11 @@ PICO Spatial 原型。玩家从绢幕里借出青龙，先排练一段走位，�
 在具备 JDK 17、Android SDK 35、PICO Spatial SDK 6.3.4 的环境下，设置 ANDROID_HOME 指向 SDK 并在仓库根目录执行。首次构建需要下载依赖，离线缓存齐全可加 --offline。
 
 ```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest
+./gradlew assembleRelease :app:testDebugUnitTest
+./gradlew :app:assembleDebug
 ```
 
-APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。`tools/verify-emulator.py` 使用虚拟键盘验证开场、护珠、落珠、重试、稳住接珠、灯撞岸和完整灯路。用 `PICO_EMULATOR_DIR` 指定含 system-images 和 skills 的模拟器目录，用 `PICO_VERIFY_SERIAL` 选择已启动的模拟器，用 `PICO_VERIFY_EVIDENCE` 设置录屏和日志路径。加 `--hand-opening` 会通过启用控制的模拟器测试服务，对开场注入注视和捏拉动作，再用虚拟键盘跑余下流程。加 `--spatial` 可在送灯后转至侧后方。回放视频的音轨用应用自身的音效文件按日志时间合成。
+云打包由仓库根目录生成单一未签名 Release APK，交由 Vibe Lab 签名。仓库不包含签名密钥或本机路径配置。手动安装时需要另行签名。模拟器用 Debug APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。`tools/verify-emulator.py` 使用虚拟键盘验证开场、护珠、落珠、重试、稳住接珠、灯撞岸和完整灯路。用 `PICO_EMULATOR_DIR` 指定含 system-images 和 skills 的模拟器目录，用 `PICO_VERIFY_SERIAL` 选择已启动的模拟器，用 `PICO_VERIFY_EVIDENCE` 设置录屏和日志路径。加 `--hand-opening` 会通过启用控制的模拟器测试服务，对开场注入注视和捏拉动作，再用虚拟键盘跑余下流程。加 `--spatial` 可在送灯后转至侧后方。回放视频的音轨用应用自身的音效文件按日志时间合成。
 
 Space Pro 上仍需验证真实手势、接珠手感与帧率。
 

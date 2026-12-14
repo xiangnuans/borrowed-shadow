@@ -411,7 +411,7 @@ private fun actionLabel(frame: StageFrame) = when (frame.scene) {
     Scene.Playing -> null
 }
 
-private class TheatreSounds(context: Context) : AutoCloseable {
+internal class TheatreSounds(context: Context) : AutoCloseable {
     private val pool = SoundPool.Builder().setMaxStreams(3)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()

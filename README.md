@@ -1,3 +1,40 @@
+# 借影成戏 · 盏中江南
+
+小龙追着你手里的夜明珠。它一抬头，绢幕上那道影子先张了嘴。
+
+这个分支的默认入口是 Android Spatial 1.2（3），使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。包名为 `com.xiangnuan.shadowtheatre`，面向 API 35、arm64-v8a。离线运行。Mac 上的独立 WebGL 版本见 [palm](palm/README.md)。
+
+## 怎样玩
+
+| 场景 | 空间操作 | 模拟器复现示例 |
+| --- | --- | --- |
+| 逗龙 | 捏住珠子，移到鼻尖等一会儿。龙影张嘴时可以抽走珠子，逗它扑空。让它叼住才能继续。 | 左 4 次，等影子叼住 |
+| 夺珠 | 松手，重新捏珠往右下方拽。中途松手可以重新抓。 | 右 3 次、下 2 次 |
+| 入盏 | 重新捏珠，放入右侧茶盏。 | 右 7 次、下 3 次 |
+| 夜航 | 拖珠引船，前后推拉或上下移动都能控制远近。松手，船会慢慢停。让船靠近三朵莲花，顺序随意。 | 左 6 次、W 4 次。等花开，右 6 次、S 7 次。再等花开，右 6 次、W 7 次 |
+| 捞月 | 重新捏住水面的光球，举向天上月亮。偏了松手再来。 | 向上 10 次 |
+| 回礼 | 等小龙飞近，点「再游一回」。 | 空格重开 |
+
+键盘每步移动 4 厘米，空格也可模拟松开。Tab 可以切换到偏转 22 度的视角检查模型。键盘只用于复现流程，仍需在头显验证手势方向、抓取距离、遮挡与舒适度。
+
+## 构建和测试
+
+准备 JDK 17、Android SDK 35 和 ANDROID_HOME。安装前注意与旧版共用包名，签名一致时会覆盖旧版。
+
+```sh
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+- 安装包路径为 `app/build/outputs/apk/debug/app-debug.apk`。这是调试签名的试玩包。
+- `CanalRun.kt` 按 90 Hz 固定步长处理夺珠、船体惯性、开花与捞月。四项专项测试覆盖六种点灯顺序、扑空、松手、茶盏深度和重玩。旧版测试保留。
+- `CanalStage.kt` 连接空间拖动与模拟键盘。`CanalWorld.kt` 载入分件网格，驱动眼、颌、爪、船与花瓣。龙影是压扁的第二套龙网格。远景是弧面布景，水面和桌面沿水平网格延伸，适合正面与小角度侧看。背景素材与生成记录见 [art](palm/art/credits.txt)。
+- 预生成资源已随源码保存。修改造型时可在 palm 目录使用 Node 22、npm install 和 node export-spatial.cjs 重新生成网格、色带和光晕纹理。浏览器的手掌图和屏幕空间倒影没有移入头显版。
+
+---
+
+<details>
+<summary>历史版本 1.1 的设计、验证脚本与素材记录（以下操作和旧版脚本仅适用于 1.1）</summary>
+
 # 借影成戏 · 咬尾、偷影、渡河
 
 你拉出一条青龙，幕上的影子却咬住了它的尾巴。试试往不同方向挣脱。影子偷走的除了龙珠，还有你刚刚做过的动作。
@@ -51,3 +88,5 @@ PICO_VERIFY_EVIDENCE=evidence/film python3 tools/mix-recording.py
 > Generate a square PBR diffuse base-color texture image for a 3D miniature mountain river diorama. Flat evenly lit edge-to-edge macro scan of weathered wet slate and grey-green sandstone from a riverbank, with fine broken diagonal strata, tight hairline cracks, small fragmented charcoal plates, some muted moss and pale quartz flecks. Gray, charcoal, subdued green and a little ochre. Have lots of closely spaced photoreal naturally varying detail visible when viewed at a few feet. Materials physically plausible, from an actual handbuilt artisan model landscape or real stone. No compositional focal point, no background, no sky, no loose distinct centered objects, no frame, no words, no shadows cast on it, no strong directional lighting. This fills the whole image as a texture to map across an existing low-poly mesh. Original.
 
 > One square photoreal production BASE COLOR macro texture for traditional thin translucent cowhide cut-sheet shadow theatre puppetry. Fill the entire image with plain uncolored, pale warm straw and ivory textured parchment, real mottled translucent leather with fine fiber grain, scattered faint pores, very subtle worn dark speckles and nuanced light irregularities. High-key mid-light neutral base-color texture designed to be multiplied by dark green pigment in a 3D material, even diffuse frontal illumination, tactile yet no strong directionality. No recognizable scene, no cut silhouettes, no objects, no writing, no stamp, no illustration, no border. Original.
+
+</details>

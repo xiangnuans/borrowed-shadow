@@ -46,9 +46,9 @@ function porcelain(){
  }
  const texture=new T.CanvasTexture(tile);texture.colorSpace=T.SRGBColorSpace;return texture
 }
-export function teacup(scene){
+export function teacup(scene,porcelainMap=porcelain()){
  const p=group(scene);p.position.set(cup.x,cup.y,0);p.rotation.x=.35
- const body=mat(0xffffff,{map:porcelain(),roughness:.19,side:T.DoubleSide})
+ const body=mat(0xffffff,{map:porcelainMap,roughness:.19,side:T.DoubleSide})
  const profile=[[0,-119],[67,-119],[66,-105],[97,-92],[126,-66],[141,-31],[148,-2],[147,2],[141,2],[134,-39],[119,-57],[0,-59]]
  mesh(p,new T.LatheGeometry(profile.map(v=>new T.Vector2(...v)),96),body)
  ring(p,146,2.4,2,gold);ring(p,66,2,-117,gold)

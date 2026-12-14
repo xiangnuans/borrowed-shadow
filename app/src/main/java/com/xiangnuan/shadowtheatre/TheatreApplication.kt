@@ -18,6 +18,6 @@ class TheatreApplication : Application() {
 
 private fun theatre(scope: SpatialAppScope) = with(scope) {
     DefaultStage {
-        PicoTheme { TheatreStage() }
+        PicoTheme { CanalStage() }
     }
 }

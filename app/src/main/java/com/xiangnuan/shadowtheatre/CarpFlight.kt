@@ -1,0 +1,67 @@
+package com.xiangnuan.shadowtheatre
+
+import kotlin.math.*
+
+/** Stage coordinates in metres. Models face +X and turn about their centre of mass. */
+internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float,
+                               val pitch:Float,val size:Float) {
+    companion object {
+        const val COUNT=7
+        private const val DEG=57.29578f
+        private fun ease(t:Float)=t.coerceIn(0f,1f).let{it*it*(3f-2f*it)}
+        private data class Point(val x:Float,val y:Float,val z:Float)
+        private fun orbit(r:CanalRun,i:Int,t:Float):Point {
+            val a=1.32f*t-i*(2f*PI.toFloat()/COUNT)-.74f
+            val radius=.325f+.022f*sin(i*2f)
+            val x=radius*cos(a)+.48f*r.shoalX
+            val y=.069f+.49f*r.shoalY+.179f*sin(a)+.034f*sin(2*a)
+            val z=-.014f+.44f*r.shoalZ+.188f*sin(a+.62f)
+            val u=t-i*.201f
+            val k=ease(u/1.48f)
+            // Stagger the fish. The first one launches from the pearl,
+            // the others break the water where the player dipped it.
+            val fromX=if(i==0) r.leapX-.045f else r.leapX+.036f*sin(i*17f)
+            val fromY=if(i==0) r.y-.041f else -.174f
+            val crest=sin(PI.toFloat()*(u/1.48f).coerceIn(0f,1f))
+            return Point(fromX+(x-fromX)*k-.094f*crest,
+                max(-.174f,fromY+(y-fromY)*k+.189f*crest),
+                r.leapZ+(z-r.leapZ)*k+.046f*crest)
+        }
+        fun at(r:CanalRun,i:Int):CarpFlight? {
+            if(r.act<Act.LURE)return null
+            if(r.act==Act.LURE){
+                if(i>0)return null
+                val k=ease(r.tension)
+                val u=1f-r.startled/.8f
+                val escape=sin(PI.toFloat()*u).coerceAtLeast(0f)
+                val lift=if(r.bite)ease((r.y+.15f)/.25f) else 0f
+                val x=-.213f+.085f*sin(r.age*1.5f)-.09f*escape
+                val bob=.007f*cos(r.age*4f)
+                val hookY=if(r.bite) r.y else min(r.y,-.115f)
+                val target=CarpFlight(x+(r.x-.045f-x)*k,
+                    -.176f+bob*(1-k)+(.176f+hookY-.016f-.025f*lift)*k,
+                    -.075f+(r.z+.075f)*k+.038f*sin(r.age*3f)*(1-k),
+                    -26f*(1-k)+137f*escape,12f*k+27f*lift,
+                    (.97f+.39f*k)*ease(r.age/.46f))
+                val start=r.escapeFrom
+                if(start==null || r.startled<=0f)return target
+                val kOut=ease(u)
+                fun blend(a:Float,b:Float)=a+(b-a)*kOut
+                return CarpFlight(blend(start.x,target.x),blend(start.y,target.y)-.024f*escape,
+                    blend(start.z,target.z)-.043f*escape,blend(start.yaw,target.yaw)+66f*escape,
+                    blend(start.pitch,target.pitch)-21f*escape,blend(start.size,target.size))
+            }
+            val t=r.leapTime
+            val u=t-i*.201f
+            if(u<=0 && i>0)return null
+            val p=orbit(r,i,t)
+            val next=orbit(r,i,t+.018f)
+            val dx=next.x-p.x
+            val dz=next.z-p.z
+            val yaw=atan2(-dz,dx)*DEG
+            val pitch=atan2(next.y-p.y,hypot(dx,dz))*DEG
+            return CarpFlight(p.x,p.y,p.z,yaw,pitch,
+                if(i==0)1.36f-.16f*ease(u) else (.80f+.12f*sin(i*16f))*ease(u/.31f))
+        }
+    }
+}

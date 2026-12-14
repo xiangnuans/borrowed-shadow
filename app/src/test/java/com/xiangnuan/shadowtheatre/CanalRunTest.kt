@@ -58,8 +58,80 @@ class CanalRunTest {
             assertEquals(Act.MOON,r.act)
             assertEquals(-.158f,r.y,.002f)
             r.aim(0f,.26f,0f);r.waitSteps(550)
+            assertEquals(Act.LURE,r.act)
+            r.aim(0f,-.14f,0f);r.waitSteps(110)
+            r.aim(0f,.12f,0f);r.waitSteps(235)
             assertEquals(Act.DONE,r.act)
             r.reset();assertEquals(Act.TEASE,r.act);assertEquals(0,r.lit)
         }
+    }
+    private fun CanalRun.summon(){
+        sail()
+        for(p in CanalRun.pools){
+            aim(p.x,y,p.z);waitSteps(205)
+        }
+        waitSteps(100)
+        aim(0f,.25f,0f);waitSteps(570)
+        assertEquals(Act.LURE,act)
+        assertFalse(active)
+    }
+    @Test fun noAutomaticWinOrBite(){
+        val r=CanalRun();r.summon()
+        r.waitSteps(2000)
+        assertEquals(Act.LURE,r.act);assertFalse(r.bite)
+        r.aim(.27f,.23f,.1f)
+        assertEquals(Act.LURE,r.act)
+        assertNull(CarpFlight.at(r,1))
+    }
+    @Test fun earlyLiftScaresFishAndRetryWorks(){
+        val cues=mutableListOf<Cue>()
+        val r=CanalRun{cues+=it};r.summon()
+        r.aim(-.25f,-.148f,.08f);r.waitSteps(33)
+        val before=CarpFlight.at(r,0)
+        r.aim(.04f,.16f,.02f)
+        assertEquals(before,CarpFlight.at(r,0))
+        r.waitSteps(165)
+        assertEquals(1,r.ripples);assertFalse(r.bite)
+        assertEquals(Act.LURE,r.act);assertEquals(Cue.Bank,cues.last())
+        r.aim(.12f,-.148f,.03f);r.waitSteps(105)
+        assertTrue(r.bite)
+        r.aim(.05f,.14f,.06f);assertEquals(Act.LEAP,r.act)
+        r.waitSteps(230);assertEquals(Act.DONE,r.act)
+        assertEquals(4,cues.count{it==Cue.Lantern})
+    }
+    @Test fun floatingPearlCanBeReleasedAndRegripped(){
+        val r=CanalRun();r.summon()
+        r.aim(.01f,-.14f,.02f);r.release();r.waitSteps(120)
+        assertTrue(r.bite)
+        r.drag(0f,.33f,0f);assertEquals(Act.LURE,r.act)
+        r.begin();r.drag(0f,.33f,0f);assertEquals(Act.LEAP,r.act)
+        r.waitSteps(240);assertEquals(Act.DONE,r.act)
+        r.reset();assertEquals(Act.TEASE,r.act)
+        assertFalse(r.bite);assertFalse(r.dipped)
+        assertNull(CarpFlight.at(r,0))
+        assertEquals(0f,r.flightTime,0f)
+    }
+    @Test fun fishStayFiniteAtTheEdgesAndFollowThePearl(){
+        val r=CanalRun();r.summon()
+        r.aim(.28f,-.14f,.15f);r.waitSteps(108)
+        r.aim(.28f,.22f,.15f)
+        repeat(540){
+            r.waitSteps(1)
+            for(i in 0 until CarpFlight.COUNT){
+                val p=CarpFlight.at(r,i)?:continue
+                assertTrue(p.x in -.54f.. .54f && p.y in -.20f.. .55f && p.z in -.3f.. .36f)
+                assertTrue(p.pitch.isFinite()&&p.yaw.isFinite())
+            }
+        }
+        val before=checkNotNull(CarpFlight.at(r,4))
+        r.aim(-.28f,-.14f,-.06f)
+        assertEquals(before,CarpFlight.at(r,4))
+        r.waitSteps(1)
+        assertTrue(r.shoalX in .21f.. .27f)
+        r.waitSteps(55)
+        assertEquals(r.x,r.shoalX,.01f)
+        assertEquals(r.y,r.shoalY,.01f)
+        assertEquals(r.z,r.shoalZ,.01f)
+        assertEquals(Act.DONE,r.act)
     }
 }

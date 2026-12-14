@@ -2,7 +2,7 @@ package com.xiangnuan.shadowtheatre
 
 import kotlin.math.*
 
-internal enum class Act { TEASE, POUNCE, STOLEN, TEA, CROSS, BOAT, MOON, RETURN, DONE }
+internal enum class Act { TEASE, POUNCE, STOLEN, TEA, CROSS, BOAT, MOON, RETURN, LURE, LEAP, DONE }
 internal data class Mooring(val x: Float, val z: Float)
 
 internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
@@ -24,6 +24,34 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     var speedZ = 0f
     var lit = 0
     val litAt = FloatArray(3){ -1f }
+    var ripples=0
+        private set
+    var dipped=false
+        private set
+    var bite=false
+        private set
+    var startled=0f
+        private set
+    var gaze=0f
+        private set
+    var facingPearl=0f
+        private set
+    var flightTime=0f
+        private set
+    var leapTime=0f
+        private set
+    var leapX=0f
+        private set
+    var leapZ=0f
+        private set
+    var shoalX=0f
+        private set
+    var shoalY=0f
+        private set
+    var shoalZ=0f
+        private set
+    var escapeFrom:CarpFlight?=null
+        private set
     private var lastBloom = 0f
     private var markX = 0f
     private var markY = 0f
@@ -38,6 +66,9 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     }
     private fun setPearl(a:Float,b:Float,c:Float){x=a;y=b;z=c}
     fun reset(){
+        escapeFrom=null; shoalX=0f; shoalY=0f; shoalZ=0f
+        dipped=false; bite=false; ripples=0; startled=0f
+        flightTime=0f; leapTime=0f; gaze=0f; facingPearl=0f; angle=0f
         time=0f;misses=0;litAt.fill(-1f);lit=0
         boatX=0f;boatZ=.06f;speedX=0f;speedZ=0f;facing=0f
         setPearl(.10f,0f,0f); enter(Act.TEASE,Cue.Retry)
@@ -67,12 +98,48 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
                 y=(y+dy).coerceIn(-.18f,.30f)
                 if(y>=.225f && abs(x)<.075f)enter(Act.RETURN,Cue.Harbour)
             }
+            Act.LURE, Act.DONE -> {
+                if(act==Act.LURE && dipped && !bite && y+dy>-.065f)
+                    escapeFrom=CarpFlight.at(this,0)
+                setPearl((x+dx).coerceIn(-.28f,.28f),(y+dy).coerceIn(-.148f,.235f),
+                    (z+dz).coerceIn(-.06f,.15f))
+                if(act==Act.LURE){
+                    if(!dipped && y<=-.115f){
+                        dipped=true
+                        cue(Cue.Drop)
+                    }
+                    if(dipped && !bite && y>-.065f){
+                        dipped=false
+                        tension=0f
+                        startled=.8f
+                        ripples++
+                        cue(Cue.Bank)
+                    }
+                    if(bite && y>=.097f){
+                        leapX=x; leapZ=z
+                        shoalX=x; shoalY=y; shoalZ=z
+                        enter(Act.LEAP,Cue.Harbour)
+                    }
+                }
+            }
             else -> Unit
         }
     }
     fun tick(dt:Float){
         time+=dt;age+=dt
         val follow=1f-exp(-dt*7f)
+        if(act>=Act.RETURN)flightTime+=dt
+        if(act>=Act.LEAP)leapTime+=dt
+        if(act==Act.DONE){
+            shoalX+=(x-shoalX)*follow
+            shoalY+=(y-shoalY)*follow
+            shoalZ+=(z-shoalZ)*follow
+        }
+        if(act>=Act.LURE){
+            // Let the head lead, then let the long neck follow the pearl.
+            gaze+=((y-.11f).coerceIn(-.24f,.11f)-gaze)*follow
+            facingPearl+=((.16f-x).coerceIn(-.12f,.37f)-facingPearl)*follow
+        }
         when(act){
             Act.TEASE -> {
                 val close=hypot(x+.065f,y-.033f)<.078f&&abs(z)<.09f
@@ -122,7 +189,22 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             Act.MOON -> if(!active){
                 x*=1f-follow;y+=(-.158f-y)*follow
             }
-            Act.RETURN -> if(age>FlightPose.LENGTH)enter(Act.DONE,Cue.Catch)
+            Act.RETURN -> if(age>=FlightPose.LENGTH){
+                setPearl(.12f,.012f,.075f)
+                enter(Act.LURE,Cue.Near)
+            }
+            Act.LURE -> {
+                startled=max(0f,startled-dt)
+                // The pearl floats when released. A player can re-grip to lift.
+                if(dipped && !bite){
+                    tension=(tension+dt/1.05f).coerceAtMost(1f)
+                    if(tension>=1f){
+                        bite=true
+                        cue(Cue.Lantern)
+                    }
+                }
+            }
+            Act.LEAP -> if(age>=2.45f)enter(Act.DONE,Cue.Catch)
             Act.DONE -> Unit
         }
     }
@@ -135,6 +217,13 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         Act.BOAT -> "拖珠引船 · 莲灯  $lit / 3"
         Act.MOON -> "把水中的月亮举回天上"
         Act.RETURN -> ""
-        Act.DONE -> "再游一回"
+        Act.LURE -> when{
+            bite -> "咬住了 · 向上提珠"
+            dipped -> "等它咬珠…"
+            startled>0f -> "惊跑了 · 再点一次水"
+            else -> "把月珠轻轻放到水面"
+        }
+        Act.LEAP -> ""
+        Act.DONE -> "拖珠引鱼 · 点此重游"
     }
 }

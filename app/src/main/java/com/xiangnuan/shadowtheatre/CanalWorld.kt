@@ -20,9 +20,9 @@ private fun Entity.child()=Entity().also{addChild(it)}
 private fun Entity.model(mesh:MeshResource,mat:Material)=child().also{it.components.set(ModelComponent(mesh,mat))}
 private fun textured(file:String,tint:Int=0xffffff)=flatFinish(tint).apply{setBaseColorTexture(TextureResource(file))}
 private fun smooth(v:Float)=v.coerceIn(0f,1f).let{it*it*(3-2*it)}
-private fun readParts(context:Context):Map<String,List<MeshResource>>{
+private fun readParts(context:Context,file:String="canal-mesh.dat"):Map<String,List<MeshResource>>{
     val pieces=mutableMapOf<String,MutableList<MeshResource>>()
-    DataInputStream(context.assets.open("canal-mesh.dat").buffered()).use{data->
+    DataInputStream(context.assets.open(file).buffered()).use{data->
         check(data.readInt()==0x4a4e3031)
         repeat(data.readInt().also{check(it in 1..80)}){i->
             val key=data.readUTF()
@@ -96,7 +96,7 @@ internal class CanalWorld(context:Context){
     private var motion:AnimationPlaybackController?=null
     private var loggedPose=-1
 
-    private fun presentDragon(elapsed:Float){
+    private fun presentDragon(elapsed:Float,r:CanalRun){
         if (elapsed<0f){
             guest.at(0f,-9f,0f)
             motion?.let{it.stop(); it.close()}
@@ -122,10 +122,72 @@ internal class CanalWorld(context:Context){
         }
         val pose=FlightPose.at(elapsed)
         controller.setTime(controller.getDuration()*pose.phase)
-        guest.at(pose.x,pose.y,pose.z).size(pose.scale)
+        val bend=r.gaze*68f
+        val swivel=-27f-r.facingPearl*72f
+        guest.at(pose.x-r.facingPearl*.23f,pose.y+r.gaze*.12f,pose.z)
+            .turn(y=swivel,z=bend).size(pose.scale)
         if(elapsed.toInt()!=loggedPose && elapsed<9f){
             loggedPose=elapsed.toInt()
             Log.i("Yuxie","tick=$loggedPose time="+controller.getTime())
+        }
+    }
+
+    private val fishMeshes=readParts(context,"koi.dat")
+    private val silk=textured("koi-silk.png")
+    private val school=canal.child()
+    private inner class Carp(val i:Int){
+        val spine=school.child()
+        val arch=spine.child()
+        val flank=arch.model(fishMeshes.getValue("brocade").first(),silk)
+        val veil=arch.model(fishMeshes.getValue("veil").first(),silk).at(-.039f,0f,0f)
+        val aura=school.model(soft,candle).turn(x=90f)
+        val shine=school.model(soft,candle)
+        private var visible=true
+        fun swim(r:CanalRun){
+            val pose=CarpFlight.at(r,i)
+            if(visible!=(pose!=null)){
+                visible=pose!=null
+                spine.enabled=visible; aura.enabled=visible; shine.enabled=visible
+            }
+            if(pose==null)return
+            val flick=r.time*(if(r.startled>0f)25f else 11f)+i*1.7f
+            spine.at(pose.x,pose.y,pose.z).turn(y=pose.yaw+5f*sin(flick)).size(max(.001f,pose.size))
+            arch.turn(x=9f*sin(flick*.48f),z=pose.pitch)
+            veil.turn(y=29f*sin(flick-.76f),z=5f*sin(flick*.8f))
+            aura.at(pose.x,pose.y,pose.z-.022f).size(.069f*pose.size)
+            val h=max(0f,.064f-(pose.y+.19f)*.13f)*pose.size
+            shine.at(pose.x,-.193f,pose.z).turn(y=pose.yaw).size(.001f+1.58f*h,1f,.001f+h*.64f)
+        }
+    }
+    private val fish=List(CarpFlight.COUNT){Carp(it)}
+    private val ripples=List(3){school.model(ring,if(it==1)blue else lamp)}
+    private val spray=List(21){school.model(sphere,if(it%3==0)blue else lamp)}
+    private val lureLight=school.model(soft,candle)
+    private fun fishLight(r:CanalRun){
+        fish.forEach{it.swim(r)}
+        val wet=r.act==Act.LURE && (r.dipped || r.startled>0f)
+        val rising=r.act==Act.LEAP
+        val px=if(rising)r.leapX else r.x
+        val pz=if(rising)r.leapZ else r.z
+        val power=if(wet || rising)1f else .42f
+        lureLight.at(px,-.192f,pz).size(power*.114f,1f,power*.153f)
+        ripples.forEachIndexed{i,e->
+            val phase=(r.time*.79f+i/3f)%1f
+            val scale=(.46f+phase*3.03f)*power
+            e.at(px,if(phase>.91f || r.act==Act.DONE)-8f else -.191f,pz)
+                .size(scale,.64f,scale)
+        }
+        spray.forEachIndexed{i,e->
+            val t=r.leapTime-(i%7)*.175f
+            if(!rising || t !in 0f..1.02f){
+                e.at(0f,-8f,0f)
+            }else{
+                val a=i*2.39996f
+                val dy=(.65f+.21f*sin(a*9f))*t-1.03f*t*t
+                val size=if(dy<0f).001f else (.23f+.095f*cos(a))*(1-t)
+                e.at(px+.224f*t*cos(a),-.178f+dy,pz+.16f*t*sin(a))
+                    .size(size,size*1.8f,size)
+            }
         }
     }
 
@@ -154,9 +216,7 @@ internal class CanalWorld(context:Context){
     private val wakes=List(4){canal.model(ring,blue)}
     private val target=canal.model(ring,lamp).turn(x=90f)
     private val skyLamps=List(30){i->
-        val p=canal.model(unit,if(i%2==0)amber else gold).size(.022f,.034f,.022f)
-        p.model(unit,lamp).size(.78f,.15f,.78f).at(0f,-.46f,0f)
-        p
+        canal.model(fishMeshes.getValue("sky").first(),silk).size(.87f+(i%5)*.085f)
     }
     private inner class Flower{
         val base=canal.child()
@@ -272,17 +332,29 @@ internal class CanalWorld(context:Context){
         space.turn(y=angle)
         if(last!=r.act){
             last=r.act
-            if(!afloat)presentDragon(-1f)
+            if(!afloat)presentDragon(-1f,r)
             room.enabled = !afloat
             canal.enabled = afloat
             finale.enabled = r.act>=Act.RETURN
+            school.enabled = r.act>=Act.LURE
             room.at(0f,if(afloat)-10f else 0f,0f)
             canal.at(0f,if(afloat)0f else -10f,0f)
         }
         val flying=r.act==Act.RETURN
         val py=if(r.act==Act.MOON)-.158f+(r.y+.158f)*1.50f else r.y
-        pearl.at(r.x,if(r.act>=Act.RETURN)-7f else py,r.z)
-        pearl.size(if(r.act==Act.MOON)1.77f else 1f)
+        if(flying){
+            val u=smooth((age-5.24f)/.76f)
+            pearl.at(.285f-.165f*u,if(u<=0f)-7f else .123f-.111f*u+.058f*sin(u*PI.toFloat()),.032f+.043f*u)
+                .size(.08f+1.22f*u)
+        }else{
+            pearl.at(r.x,py,r.z)
+            pearl.size(when{
+                r.act==Act.MOON -> 1.77f
+                r.act==Act.LURE && r.bite -> 1.62f+.16f*sin(t*12f)
+                r.act>=Act.LURE -> 1.30f
+                else -> 1f
+            })
+        }
         filigree.turn(t*49f,t*32f)
         halo.turn(-t*29f,t*53f)
         if(!afloat){
@@ -326,8 +398,9 @@ internal class CanalWorld(context:Context){
             target.at(.011f,if(r.act==Act.MOON).427f else -9f,.03f).size(1.23f+.11f*sin(5*t))
             reflection.at(0f,if(r.act==Act.MOON)-.19f else -9f,.03f).size(1.53f+.34f*sin(4*t))
             dragon.at(0f,-8f,0f)
-            val elapsed=if(flying)age else if(r.act==Act.DONE)age+FlightPose.LENGTH else -1f
-            if(elapsed>=0f)presentDragon(elapsed)
+            val elapsed=if(r.act>=Act.RETURN)r.flightTime else -1f
+            if(elapsed>=0f)presentDragon(elapsed,r)
+            if(r.act>=Act.LURE)fishLight(r)
             skyLamps.forEachIndexed{i,e->
                 val u=elapsed-(i*7%31)*.084f
                 e.at(.98f*sin(i*47.2f)+.03f*sin(t+i),if(u<0)-6f else -.15f+(u*(.093f+.009f*(i%7)))%1.4f,

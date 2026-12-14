@@ -1,0 +1,49 @@
+# Gradle files
+.gradle/
+build/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log/OS Files
+*.log
+.DS_Store
+
+# Android Studio generated files and folders
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+output.json
+
+# IntelliJ
+*.iml
+.idea/
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google Services (e.g. APIs or Firebase)
+google-services.json
+
+# Android Profiling
+*.hprof
+
+# Local recordings, experiments, generated output and device configuration
+/.kotlin/
+/evidence/
+/unity-preview/
+**/__pycache__/
+*.pyc
+.env*
+*.p12
+*.pem
+*.key
+*.mobileprovision
+/unity-game/Builds/
+/unity-game/*.sln
+/unity-game/*.csproj

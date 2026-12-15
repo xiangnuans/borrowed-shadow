@@ -122,6 +122,20 @@ for f in range(151,380):
         eye.keyframe_insert('location',frame=f,group=eye.name)
         turn('Brow.'+side,rot(y=.19*prance-.18*focus-.13*blink+.26*peek+.23*guard-.19*pull),f)
         turn('Mane.'+side,rot(0,.055*sin(2*b-.34+s*.21)+.166*leap-.095*load-.12*pulse(v,.13,.094)-.15*sneeze,.063*s*cos(b)),f)
+        def gust(clock):
+            # Identical history up to jaw contact, then recoil or tug.
+            k=clock-4.55
+            pitch=.124*pulse(clock,4.35,.17)-.07*pulse(clock,3.92,.23)
+            yaw=.086*pulse(clock,1.33,.24)-.092*pulse(clock,1.75,.29)
+            if k>0 and caught:
+                pitch+=.17*pulse(k,1.93,.14)-.12*pulse(k,2.17,.22)
+                yaw+=.14*pulse(k,1.87,.21)
+            elif k>0:
+                pitch+=.17*pulse(k,.25,.094)-.24*pulse(k,.46,.116)+.09*pulse(k,.76,.19)
+                yaw+=.23*pulse(k,.89,.175)-.19*pulse(k,1.22,.184)
+            fade=1 if caught else 1-smooth(1.16,1.45,v)
+            return pitch*fade,yaw*fade
+        flutter(side,s,f,phase_time,gust)
         turn('Ear.'+side,rot(s*(.32*peek+.14*prance-.21*focus),.1*sin(2*b)+.34*blink,
             s*(.23*prance+.25*peek-.32*leap-.2*pull)),f)
         for i in range(4):

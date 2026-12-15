@@ -32,10 +32,24 @@ const jade = finish('Jade')
 const copper = finish('Copper')
 const silk = finish('Silk')
 for(const p of parts) {
+  // Every finish must retain the same opaque, normalized Enamel format,
+  // including the one that multiplies it by a pigment map.
+  const color = doc.accessors[p.attributes.COLOR_0]
+  assert.equal(color.count, doc.accessors[p.attributes.POSITION].count)
+  assert.equal(color.type,'VEC4')
+  assert.equal(color.componentType,5123)
+  assert(color.normalized)
+  const view = doc.bufferViews[color.bufferView]
+  const start = end+8+(view.byteOffset||0)+(color.byteOffset||0)
+  for(let i=0;i<color.count;i++){
+    assert.equal(data.readUInt16LE(start+i*(view.byteStride||8)+6),65535)
+  }
   if(doc.materials[p.material].normalTexture) assert('TEXCOORD_0' in p.attributes)
 }
 assert.notEqual(embedded(jade.normalTexture),embedded(silk.normalTexture))
 embedded(copper.normalTexture)
+embedded(jade.pbrMetallicRoughness.baseColorTexture)
+assert(!finish("Ivory").pbrMetallicRoughness.baseColorTexture)
 assert.notEqual(embedded(jade.pbrMetallicRoughness.metallicRoughnessTexture),
   embedded(copper.pbrMetallicRoughness.metallicRoughnessTexture))
 for(const name of ['Honey','Lacquer','Spark']) finish(name)

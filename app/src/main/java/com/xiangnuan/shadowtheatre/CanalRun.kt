@@ -131,6 +131,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
                         leapX=x; leapY=y; leapZ=z
                         shoalX=x; shoalY=y; shoalZ=z
                         enter(Act.LEAP,Cue.Harbour)
+                        cue(Cue.Splash)
                     }
                 }
             }

@@ -423,6 +423,7 @@ internal class TheatreSounds(context: Context) : AutoCloseable {
     private val clasp = pool.load(context, R.raw.clasp, 1)
     private val bank = pool.load(context, R.raw.bank, 1)
     private val flutter = pool.load(context, R.raw.flutter, 1)
+    private val splash = pool.load(context, R.raw.splash, 1)
     private val lantern = pool.load(context, R.raw.lantern, 1)
 
     fun play(cue: Cue) {
@@ -434,6 +435,7 @@ internal class TheatreSounds(context: Context) : AutoCloseable {
             Cue.Lock -> clasp
             Cue.Bank -> bank
             Cue.Flutter -> flutter
+            Cue.Splash -> splash
             Cue.Lantern -> lantern
             else -> tap
         }

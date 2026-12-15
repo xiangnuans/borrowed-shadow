@@ -12,7 +12,7 @@ RATE = 24_000
 EVIDENCE = Path(os.environ.get("PICO_VERIFY_EVIDENCE", ROOT / "evidence"))
 ASSETS = ROOT / "app/src/main/res/raw"
 CUES = {
-    "Flutter": "flutter", "Borrow": "near", "Near": "near", "Drop": "drop", "Catch": "gong", "Follow": "near",
+    "Splash": "splash", "Flutter": "flutter", "Borrow": "near", "Near": "near", "Drop": "drop", "Catch": "gong", "Follow": "near",
     "Sneeze": "sneeze", "Lock": "clasp", "Bank": "bank", "Lantern": "lantern", "Harbour": "gong",
 }
 

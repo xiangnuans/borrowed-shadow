@@ -34,10 +34,10 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
             // the two leaders keep a long arc. The hand can lift all seven.
             val settle=ease((t-2.58f)/1.74f)
             val crestHeight=(.11f+.022f*cos(i*2.6f))*max(0f,sin(a+.9f)).pow(3)
-            val skimHeight=-.164f+.009f*sin(3f*a)+crestHeight
+            val skimHeight=-.188f+.010f*sin(3f*a)+crestHeight
             val cruise=if(i==0 || i==3)min(.196f,air) else skimHeight
             val level=air+(cruise-air)*settle
-            val y=level+(-.172f-level)*skim
+            val y=level+(-.195f-level)*skim
             val z=-.014f+.44f*r.shoalZ+.188f*sin(a+.62f)+.021f*sin(2*a+i)
             val u=t-i*.201f
             // Leave room between the fish even at a pause or a sharp turn.
@@ -59,7 +59,7 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
             val fromY=if(i==0) r.leapY-.041f else -.174f
             val crest=sin(PI.toFloat()*(u/1.48f).coerceIn(0f,1f))
             return Point(fromX+(x-fromX)*k+(if(i==0).102f else -.094f)*crest,
-                max(-.174f,fromY+(y-fromY)*k+.189f*crest),
+                max(-.198f,fromY+(y-fromY)*k+.189f*crest),
                 r.leapZ+(z-r.leapZ)*k+.046f*crest)
         }
         fun at(r:CanalRun,i:Int):CarpFlight? {

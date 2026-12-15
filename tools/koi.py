@@ -223,6 +223,67 @@ for j in range(56):
     def facet(u,v):
         return cx+d*(u*2-1),0,z+1.3*m.sin(7*u+j)+v*1.92*m.sin(u*m.pi)**.45,6,1
     grid(6,1,facet)
+# A torn sheet curling up around a fish. V measures distance to the lip,
+# so the crest can carry white light while the base stays nearly clear.
+start('crown')
+def curl(u,v):
+    a=u*m.tau
+    finger=(.5+.5*m.sin(11*a+.71*m.cos(7*a)))**5
+    h=7+6*m.cos(3*a)+21*finger+6*m.sin(6*a)**2
+    r=20+6*m.sin(5*a)+v*(11+8*finger)+v**3*5
+    return r*m.cos(a),v*h,r*m.sin(a),u,v
+skin(156,4,curl)
+start('spindrift')
+for j in range(56):
+    a=rng.uniform(0,m.tau)
+    d=rng.uniform(22,70)
+    l=rng.uniform(2,13)
+    width=rng.uniform(.4,1.7)
+    def streak(u,v):
+        b=a+(u-.5)*l/d
+        r=d+width*(v-.5)*m.sin(u*m.pi)
+        return r*m.cos(b),0,r*m.sin(b),6,.65+.6*u
+    grid(4,1,streak)
+
+# Fragment the reflection into separate water crests, sampling the skin
+# from belly to back. Odd and even strips have independent lateral offsets.
+start('carpReflection')
+for row in range(28):
+    shake=rng.uniform(-6.7,6.7)
+    thick=rng.uniform(.45,.96)
+    def flank(u,v):
+        a=(row+v*thick)/28
+        s=.02+.96*u
+        x,y,z=surface(s,m.pi*(.5+a))
+        return x+shake+1.9*m.sin(15*u+row),0,(a-.5)*32+.63*m.sin(row+8*u),s,.25+.5*a
+    skin(15,1,flank)
+    if 2<row<26:
+        def fan(u,v):
+            a=(row+v*thick)/28-.5
+            return -34-u*(30+abs(a)*32)+shake,0,a*(9+u*41),.87+.118*u,.21+v*.025
+        skin(5,1,fan)
+
+# Folded floating lantern. Fluted translucent paper, a darker wooden
+# cradle, a narrow top rim and an open wick.
+start('float')
+def paper(u,v):
+    a=m.tau*u
+    r=16+5*v+1.5*m.sin(m.pi*v)
+    glow=.48+.65*m.sin(m.pi*v)**.7+.15*m.cos(a*3)
+    return r*m.cos(a),6+v*36,r*m.sin(a),8,glow
+grid(8,6,paper)
+for height,radius,depth,shade in [(0,27,6,3),(5,24,2,4),(41,21.6,1.6,3)]:
+    def rim(u,v):
+        a=m.tau*u
+        return radius*m.cos(a),height+depth*v,radius*m.sin(a),shade,.45+.28*v
+    grid(8,1,rim)
+for j in range(8):
+    def rib(u,v):
+        a=j*m.pi/4+(u-.5)*.057
+        r=16.3+5*v+1.5*m.sin(m.pi*v)
+        return r*m.cos(a),6+v*36,r*m.sin(a),3,.58+.26*v
+    grid(1,6,rib)
+bead((0,34,0),(6,13,6),6)
 with (out/'koi.dat').open('wb') as stream:
     stream.write(pack('>II',0x4a4e3031,len(shapes)))
     for name,vertices,faces in shapes:

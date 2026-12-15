@@ -94,7 +94,9 @@ batches=defaultdict(Batch)
 section='01   |   脊背'
 def surface(n,k,fn,m,w,wrap=True,rev=False):
     if lite and not wrap:
-        n=min(n,3 if k==10 else 2);k=5 if k==10 else 4
+        # Keep the last bevel of each belly plate in the opening close-up.
+        # Reducing to three segments loses the material change at 4/5.
+        n=min(n,(5 if prologue else 3) if k==10 else 2);k=5 if k==10 else 4
     g=batches["青龙 · LOD" if lite else section];start=len(g.v)
     width=k if wrap else k+1
     for i in range(n+1):

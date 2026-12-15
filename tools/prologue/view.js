@@ -129,12 +129,12 @@ async function run(){
   room.visible=act!=='BOAT';canal.visible=cross||!room.visible
   label.textContent=hint
   const back=cross?smooth(age/1.15):0,reach=st?smooth(age/.42):0,recoil=tea?1-smooth(age/.55):0
-  actor.position.set(-.244+.008*(on?q:0)+.024*reach-1.47*back,.079+.036*reach+.012*recoil-.17*back,-.017+.016*(on?q:0)-.53*back)
+  actor.position.set(-.163+.008*(on?q:0)+.024*reach-1.47*back,.074+.036*reach+.012*recoil-.17*back,-.044+.016*(on?q:0)-.53*back)
   actor.rotation.set(0,(-5-yaw)*D,pitch*D,'ZYX')
-  actor.scale.setScalar(.126-.041*back);mix.setTime(pose)
+  actor.scale.setScalar(.094-.024*back);mix.setTime(pose)
   const strike=act==='POUNCE'?smooth(age/.5):st?1-smooth(age/.6):on?1-smooth(miss/.48):0
   const retreat=tea?smooth(age/.72):cross?(route==="dodge"?.17+.83*smooth(age/.6):1):bloom<50&&on?.17*smooth(bloom):0
-  shadow.position.set((st?1.61*x-.405:-.41+.079*cos(t))-retreat*2.5,st?1.61*y+.148:.48-.33*strike,-.6)
+  shadow.position.set((st?1.61*x-.405:-.41+.079*cos(t))-retreat*2.5,st?1.61*y+.148:.588-.438*strike,-.6)
   shadow.scale.set(2.39,2.39,.049);shadow.rotation.z=(-16+3*sin(2*t)-8*strike)*D
   iris.scale.set(.67,t%4<.14?.03:.26+.19*strike,.7)
   jaw.rotation.z=(-9-20*q-17*strike)*D

@@ -2,7 +2,7 @@
 
 小龙追着你手里的夜明珠。它一抬头，绢幕上那道影子先张了嘴。
 
-这个分支的默认入口是 Android Spatial 1.5（6），使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。包名为 `com.xiangnuan.shadowtheatre`，面向 API 35、arm64-v8a。离线运行。开场的「一嚏成蝶」和回礼的「借月引鲤」仅在原生版提供。Mac 上的独立 WebGL 版本见 [palm](palm/README.md)。
+这个分支的默认入口是 Android Spatial 1.6（7），使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。包名为 `com.xiangnuan.shadowtheatre`，面向 API 35、arm64-v8a。离线运行。开场的「一嚏成蝶」和回礼的「借月引鲤」仅在原生版提供。Mac 上的独立 WebGL 版本见 [palm](palm/README.md)。
 
 ## 怎样玩
 
@@ -26,6 +26,7 @@
 
 - `ButterflyBeat.kt` 按游戏状态选择动作段。动画前六秒保留出桥动作，6.25 秒以后是开场分段。咬合时机和入盏条件由本地逻辑处理，镜头不移动。
 - `app/src/main/assets/yuxie.glb` 是原生版的单网格骨骼资产。用 Blender 4.5 后台运行 `blender -b --factory-startup -t 2 --python-exit-code 1 -P dragon/atelier.py -- prologue` 重新制作。将生成的 `evidence/spark/Yuxie-lite.glb` 复制为上述文件。可在同一输出目录中打开可编辑的 `Yuxie.blend`，从第 151 帧检查开场。
+- 在预览工具的 Node 环境运行 `node tools/prologue/check-pose.cjs`，检查导出模型第 151 至 379 帧。固定开场姿态，从正面及左右各 15°、22° 检查两只后爪的投影是否仍在肩部后方。此检查不覆盖头显上的实际遮挡。
 - 在根目录运行 `python3 tools/butterfly.py` 和 `python3 tools/chime.py` 可重建金蝶、色带和落珠音效。
 
 ## 茶盏开河

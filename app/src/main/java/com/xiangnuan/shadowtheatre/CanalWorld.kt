@@ -115,10 +115,10 @@ internal class CanalWorld(context:Context){
         val retreat=if(r.act==Act.CROSS)smooth(r.age/1.15f) else 0f
         val steal=if(r.act==Act.STOLEN)smooth(r.age/.42f) else 0f
         val recoil=if(r.act==Act.TEA)1-smooth(r.age/.55f) else 0f
-        guest.at(-.244f+.008f*focus+.024f*steal-1.47f*retreat,
-            .079f+.036f*steal+.012f*recoil-.17f*retreat,
-            -.017f+.016f*focus-.53f*retreat)
-            .turn(y=-5f-r.beat.yaw,z=r.beat.pitch).size(.126f-.041f*retreat)
+        guest.at(-.163f+.008f*focus+.024f*steal-1.47f*retreat,
+            .074f+.036f*steal+.012f*recoil-.17f*retreat,
+            -.044f+.016f*focus-.53f*retreat)
+            .turn(y=-5f-r.beat.yaw,z=r.beat.pitch).size(.094f-.024f*retreat)
         return true
     }
     private fun presentDragon(elapsed:Float,r:CanalRun){
@@ -481,7 +481,7 @@ internal class CanalWorld(context:Context){
             }
             val retreat=if(r.act==Act.TEA)smooth(age/.72f) else if(crossing && r.misses>0).17f+.83f*smooth(age/.6f) else if(crossing)1f else if(r.beat.alive && r.act==Act.TEASE).17f*smooth(r.beat.bloom) else 0f
             val sx=if(r.act==Act.STOLEN)1.61f*r.x-.405f else -.41f+.079f*cos(t)
-            val sy=if(r.act==Act.STOLEN)1.61f*r.y+.148f else .48f-.33f*strike
+            val sy=if(r.act==Act.STOLEN)1.61f*r.y+.148f else .588f-.438f*strike
             shadow.at(sx-retreat*2.5f,sy,-.60f).size(2.39f,2.39f,.049f).turn(z=-16f)
             iris.size(.67f,if(t%4f<.14f).03f else .26f+.19f*strike,.7f)
             shadow.turn(z=-16f+3f*sin(2f*t)-8f*strike)

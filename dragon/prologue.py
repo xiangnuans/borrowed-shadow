@@ -37,9 +37,9 @@ for f in range(151,380):
     pose[base].keyframe_insert('location',frame=f,group=base)
     turn(base,rot(),f)
     turn(head,rot(.075*prance+.16*wobble-.16*peek+.12*guard-.23*pull,
-        .045*sin(b)*idle+.065*prance-.059*focus+.009*leap-.296*inhale+.249*sneeze
+        .111*idle+.032*sin(b)*idle+.015*prance-.059*focus+.009*leap-.296*inhale+.249*sneeze
         +.157*peek-.262*guard+.117*pull-.20*snap+.125*guide,
-        -.29-.31*prance+.15*focus-.08*leap-.2*inhale+.14*wobble-.50*peek-.14*guard+
+        -.56-.21*prance+.27*focus-.04*leap-.2*inhale+.14*wobble-.50*peek-.14*guard+
         .158*pull-.25*snap+.21*guide),f)
     turn(jaw,rot(y=.017+.029*(1+sin(b*2))*idle+.355*leap+.12*inhale+.442*sneeze+
         .074*peek+.123*guard+.178*pull+.143*snap),f)
@@ -48,12 +48,17 @@ for f in range(151,380):
     for i,name in enumerate(spine):
         d=(i+.5)*step
         beat=2*b-.91*d
-        # Coil behind the face, not through the table. The crest travels down
-        # the body after the head has already stopped.
-        q=rot(.14*sin(beat),-.142-.275*cos(.9*d)+.16*smooth(5,8,d)+.079*sin(beat)
-             -.23*leap*exp(-d*.54)+.24*pulse(v,.39+.093*d,.16),
-             -.33-1.22*smooth(.1,2.4,d)-1.58*smooth(3.5,5.1,d)-3*smooth(5.3,7.95,d)
-             +.22*sin(b-.91*d))
+        # The neck dips into the chest, then climbs away from the player.
+        # Keep the pelvis behind the shoulders in projection. The old loop
+        # reversed the tangent, bringing the hind feet back under the muzzle.
+        lift=smooth(1.13,2.97,d)-smooth(3.30,5.40,d)
+        incline=(-.68+.46*smooth(.34,1.70,d)+1.04*lift
+                 -.38*smooth(4.35,6.1,d)+.88*smooth(7.17,10.2,d))
+        heading=(-.56+.16*smooth(.33,1.66,d)-.25*smooth(2.18,4.84,d)
+                 +.56*smooth(5.1,7.1,d)+.71*smooth(7.3,10.1,d))
+        q=rot(.054*sin(beat),
+              incline+.087*sin(beat)-.13*leap*exp(-d*.54)+.18*pulse(v,.39+.093*d,.16),
+              heading+.069*sin(b-.91*d)-.11*prance*exp(-d*.78))
         turn(name,last.inverted()@q,f);last=q
     for s,side in [(-1,'R'),(1,'L')]:
         openEye=1+.14*prance+.19*peek+.10*guard-.39*focus-.23*pull
@@ -78,6 +83,8 @@ for f in range(151,380):
             k=('Fore' if pair==0 else 'Hind')+'.'+side
             reach=(.38*prance+.40*leap+.87*guard+.18*peek+.13*guide) if pair==0 and s<0 else 0
             phase=b+pair*2.61+s*1.56
-            turn(k+'.Upper',rot(s*.17,-.18*sin(phase)-.88*reach+.23*pull,0),f)
-            turn(k+'.Lower',rot(y=.23*sin(phase+.9)-.42*reach),f)
+            # Let the near forearm reach past the chest rather than behind the mane.
+            sweep=(.07 if s<0 else -.41) if pair==0 else .18
+            turn(k+'.Upper',rot(s*.034,sweep-.13*sin(phase)-.66*reach+.16*pull,0),f)
+            turn(k+'.Lower',rot(y=.19*sin(phase+.9)-.42*reach+.24*(pair==0)),f)
             turn(k+'.Palm',rot(s*.2,.21+.24*cos(phase)+.4*reach-.28*pull),f)

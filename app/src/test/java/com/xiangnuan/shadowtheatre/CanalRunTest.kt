@@ -177,6 +177,25 @@ class CanalRunTest {
         }
         assertTrue(highJump)
     }
+    @Test fun shoalClearsOpenLotusesAndBoat(){
+        val r=CanalRun();r.summon()
+        r.aim(0f,-.14f,.05f);r.waitSteps(110)
+        r.aim(.05f,.15f,.12f);r.waitSteps(420)
+        var crossings=0
+        repeat(540){
+            r.waitSteps(1)
+            repeat(CarpFlight.COUNT){i->
+                val f=checkNotNull(CarpFlight.at(r,i))
+                val deck=RiverMotion.clearance(r,f.x,f.z)
+                if(deck>-.12f)crossings++
+                assertTrue(f.y>=deck-.004f)
+            }
+        }
+        assertTrue(crossings>20)
+        assertTrue(RiverMotion.clearance(r,r.boatX,r.boatZ)>-.08f)
+        assertTrue(RiverMotion.clearance(r,0f,.16f)>-.10f)
+    }
+
     @Test fun eachFishSkimsWaterWithoutFallingThroughIt(){
         val r=CanalRun();r.summon()
         r.aim(0f,-.14f,.05f);r.waitSteps(110)

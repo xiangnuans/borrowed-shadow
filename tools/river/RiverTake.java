@@ -30,7 +30,11 @@ public class RiverTake {
         });
         summon();
         var contacts=new WaterContact[7];
-        for(int i=0;i<7;i++)contacts[i]=new WaterContact();
+        var strokes=new CarpStroke[7];
+        for(int i=0;i<7;i++){
+            contacts[i]=new WaterContact();
+            strokes[i]=new CarpStroke(i);
+        }
         for(frame=0;frame<1080;frame++){
             float s=frame/90f;
             if(r.getAct()==Act.LURE){
@@ -49,8 +53,10 @@ public class RiverTake {
                 var f=CarpFlight.Companion.at(r,i);
                 if(f==null){fish.add("null");continue;}
                 var w=contacts[i];w.sample(r.getTime(),f);
-                fish.add(row(f.getX(),f.getY(),f.getZ(),f.getYaw(),f.getPitch(),f.getSize(),
-                    r.getTime()-w.getImpact(),w.getX(),w.getZ(),w.getEnergy()));
+                var m=strokes[i];m.sample(r.getTime(),r.getSwimPhase(),f);
+                fish.add(row(f.getX(),f.getY(),f.getZ(),m.getYaw(),m.getPitch(),f.getSize(),
+                    r.getTime()-w.getImpact(),w.getX(),w.getZ(),w.getEnergy(),
+                    m.getRoll(),m.getHip(),m.getTail(),m.getLift(),m.getFan(),m.getSweep()));
             }
             var d=FlightPose.Companion.at(r.getFlightTime());
             float above=PondOptics.INSTANCE.retreat(r.getFlightTime());

@@ -5,7 +5,7 @@
 在仓库根目录运行。先执行 Gradle 的 assembleDebug，准备 JDK 17、与项目匹配的 Kotlin 标准库、Node.js、Chrome、FFmpeg 和 Python 3。KOTLIN_JAR 指向 kotlin-stdlib 的 jar，NODE_PATH 指向装好 three、esbuild 和 playwright 的 node_modules 目录。
 
 ```sh
-export PICO_VERIFY_EVIDENCE="$PWD/evidence/river23"
+export PICO_VERIFY_EVIDENCE="$PWD/evidence/river24"
 mkdir -p "$PICO_VERIFY_EVIDENCE"
 export CLASSPATH="app/build/tmp/kotlin-classes/debug:$KOTLIN_JAR:$PICO_VERIFY_EVIDENCE"
 javac -d "$PICO_VERIFY_EVIDENCE" tools/river/RiverTake.java
@@ -13,7 +13,7 @@ java RiverTake > "$PICO_VERIFY_EVIDENCE/take.json"
 export FF="${FF:-ffmpeg}"
 node tools/river/record.cjs check
 node tools/river/record.cjs
-node -e "require('fs').writeFileSync('evidence/river23/events.json',JSON.stringify(require('./evidence/river23/take.json').events))"
+node -e "require('fs').writeFileSync('evidence/river24/events.json',JSON.stringify(require('./evidence/river24/take.json').events))"
 python3 tools/mix-recording.py
 "$FF" -i "$PICO_VERIFY_EVIDENCE/closeup.mp4" -i "$PICO_VERIFY_EVIDENCE/app-cues.wav" -map 0:v -map 1:a -c:v copy -c:a aac -t 12 -movflags +faststart -y "$PICO_VERIFY_EVIDENCE/river-replay.mp4"
 ```

@@ -11,7 +11,14 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
         private fun ease(t:Float)=t.coerceIn(0f,1f).let{it*it*(3f-2f*it)}
         private data class Point(val x:Float,val y:Float,val z:Float)
         private fun orbit(r:CanalRun,i:Int,t:Float):Point {
-            val p=arc(r,i,t)
+            val path=arc(r,i,t)
+            // After launch the flower heads have settled. Clear the shifted
+            // petals and the cabin on a continuous arc, retaining the hand's X/Z.
+            val p=if(path.y<-.05f && t>2.15f){
+                val deck=RiverMotion.clearance(r,path.x,path.z)
+                val diff=max(0f,deck-path.y)
+                path.copy(y=path.y+diff*ease(diff/.014f)*ease((t-2.15f)/.45f))
+            }else path
             // The dragon holds the upper left. Curve the shoal underneath
             // its chin, with the tallest jump on the open side of the arch.
             val depth=PondOptics.EYE_Z-p.z
@@ -32,10 +39,13 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
             val air=.069f+.49f*r.shoalY+.179f*sin(a)+.034f*sin(2*a)
             // After the first flourish, five fish return to the canal. Only
             // the two leaders keep a long arc. The hand can lift all seven.
-            val settle=ease((t-2.58f)/1.74f)
+            val settle=ease((t-2.34f)/1.23f)
             val crestHeight=(.11f+.022f*cos(i*2.6f))*max(0f,sin(a+.9f)).pow(3)
             val skimHeight=-.188f+.010f*sin(3f*a)+crestHeight
-            val cruise=if(i==0 || i==3)min(.196f,air) else skimHeight
+            // A slack line brings both leaders back down. They breach briefly,
+            // then the pearl trace can draw the full school into the air again.
+            val breach=max(0f,sin(a+.34f)).pow(4)
+            val cruise=if(i==0 || i==3) -.188f+.008f*sin(3*a)+.226f*breach else skimHeight
             val level=air+(cruise-air)*settle
             val y=level+(-.195f-level)*skim
             val z=-.014f+.44f*r.shoalZ+.188f*sin(a+.62f)+.021f*sin(2*a+i)

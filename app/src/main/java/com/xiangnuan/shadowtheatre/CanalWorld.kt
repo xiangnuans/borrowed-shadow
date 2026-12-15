@@ -96,14 +96,23 @@ internal class CanalWorld(context:Context){
 
     private val pearlBounce=finale.child()
 
+    // Keep the indoor key intact. The river has a blue rim behind the mane
+    // and a reflected amber fill low down, facing the snout and the belly.
+    private val moonRig=finale.child()
+    private val waterFill=moonRig.child()
+    private val stageRig=finale.child()
     // The rigged dragon and lacquered fish share the same key and edge lights.
     init {
-        fun light(color:Int,lux:Float,tilt:Float,yaw:Float){
-            finale.child().turn(tilt,yaw).components.set(DirectionalLightComponent(pigment(color),lux,false))
+        fun light(color:Int,lux:Float,tilt:Float,yaw:Float,rig:Entity=stageRig){
+            rig.child().turn(tilt,yaw).components.set(DirectionalLightComponent(pigment(color),lux,false))
         }
         light(0xffdfb9, 910f, -36f, 28f)
         light(0xb9ddda, 305f, -19f, -54f)
         light(0xffbb74, 960f, -35f, 149f)
+        light(0xffdbb0,1100f,-29f,38f,moonRig)
+        light(0x90cfe7,650f,-20f,-57f,moonRig)
+        light(0xbef5ff,2450f,-44f,165f,moonRig)
+        waterFill.components.set(PointLightComponent(pigment(0xffae57),62f,.76f))
         pearlBounce.components.set(PointLightComponent(pigment(0xffb052),33f,.64f))
     }
     private val rig=try {
@@ -165,6 +174,8 @@ internal class CanalWorld(context:Context){
         guest.at(pose.x-r.facingPearl*.18f-.122f*above,
             pose.y+.157f*above+r.gaze*.055f,pose.z-.042f*above)
             .turn(y=swivel,z=bend*.67f).size(pose.scale*(1f-.18f*above))
+        waterFill.at(pose.x+.12f+.055f*sin(r.time*1.4f),
+            -.084f+.016f*cos(r.time*2.2f),pose.z+.245f)
         if(elapsed.toInt()!=loggedPose && elapsed<9f){
             loggedPose=elapsed.toInt()
             Log.i("Yuxie","tick=$loggedPose time="+controller.getTime())
@@ -177,12 +188,12 @@ internal class CanalWorld(context:Context){
     private val scaleMap=TextureResource("carp-n.png")
     private val coats=List(2){i->
         val pigment=TextureResource("carp-$i.png")
-        litFinish(0xffffff,.25f,.065f).apply{
+        litFinish(0xfff9eb,.31f,.09f).apply{
             setBaseColorTexture(pigment)
             setNormalTexture(scaleMap)
-            setNormalScale(.56f)
+            setNormalScale(.78f)
             setEmissiveTexture(pigment)
-            setEmissiveColor(Color4(.14f,.14f,.14f,1f))
+            setEmissiveColor(Color4(.085f,.089f,.105f,1f))
         }
     }
     private val finSilk=veilMaterial("carp-fin.png").apply{setBaseColor(Color4(.84f,.73f,.68f,.93f))}
@@ -236,6 +247,7 @@ internal class CanalWorld(context:Context){
         }
         val skim=Crest(school)
         val aura=school.model(soft,candle).turn(x=90f)
+        val stroke=CarpStroke(i)
         val contact=WaterContact()
         val splash=Splash()
         val mirror=waterMaterial(false).apply{setBaseColorTexture(reflectionSkins[if(i%3==1)1 else 0])}
@@ -255,31 +267,31 @@ internal class CanalWorld(context:Context){
             }
             contact.sample(r.time,pose)
             splash.draw(r.time-contact.impact,contact.x,contact.z,contact.energy)
-            val flick=r.swimPhase+i*1.7f+.53f*sin(.84f*r.time+i)
-            spine.at(pose.x,pose.y,pose.z).turn(y=pose.yaw+3.5f*sin(flick)).size(max(.001f,pose.size))
-            arch.turn(x=9f*sin(flick*.48f),z=pose.pitch)
-            hip.turn(y=14f*sin(flick-.94f))
-            veil.turn(y=24f*sin(flick-1.89f),z=5f*sin(flick*.8f))
+            stroke.sample(r.time,r.swimPhase,pose)
+            spine.at(pose.x,pose.y,pose.z).turn(y=stroke.yaw).size(max(.001f,pose.size))
+            arch.turn(x=stroke.roll,z=stroke.pitch)
+            hip.turn(y=stroke.hip)
+            veil.turn(y=stroke.tail,z=stroke.lift)
             fins.forEachIndexed{j,fin->
                 val sign=if(j==0)-1f else 1f
-                fin.turn(x=sign*(14f*sin(flick*.71f+j*.34f)-11f),y=sign*8f*cos(flick*.71f))
+                fin.turn(x=sign*stroke.fan+stroke.roll*.35f,y=sign*stroke.sweep)
             }
             aura.at(pose.x,pose.y,pose.z-.022f).size(.036f*pose.size)
             val close=smooth((-.134f-pose.y)/.055f)
-            skim.plane.at(pose.x,-.197f,pose.z).turn(y=pose.yaw).size(.089f,1f,.034f)
+            skim.plane.at(pose.x,-.197f,pose.z).turn(y=stroke.yaw).size(.089f,1f,.034f)
             skim.light(close*.57f*pose.size)
             val h=PondOptics.reflectionFraction(pose.y-PondOptics.RIVER)
             val weight=(1f-h)*pose.size
-            val cx=pose.x*(1-h)+.003f*sin(flick)
+            val cx=pose.x*(1-h)+.003f*sin(r.swimPhase+i*1.7f)
             val cz=pose.z+(PondOptics.EYE_Z-pose.z)*h
-            val side=cos(pose.yaw*.0174533f)
+            val side=cos(stroke.yaw*.0174533f)
             val breadth=(.36f+.64f*abs(side))*weight
             val length=(PondOptics.EYE_Z-pose.z)/-PondOptics.RIVER
-            val depth=weight*length*(1f-h)*(.97f+.13f*sin(flick*.62f))
+            val depth=weight*length*(1f-h)*(.75f+.11f*sin(r.time*5.6f+i))
             shine.at(cx,-.1993f,cz).size(if(side<0f)-breadth else breadth,1f,depth)
-            mirror.setBaseColor(Color4(.92f,.78f,.64f,min(.64f,.61f*weight)))
+            mirror.setBaseColor(Color4(.64f,.75f,.78f,min(.36f,.35f*weight)))
             val shade=.001f+close*.068f*pose.size
-            under.at(pose.x,-.1989f,pose.z).turn(y=pose.yaw).size(shade,1f,.46f*shade)
+            under.at(pose.x,-.1989f,pose.z).turn(y=stroke.yaw).size(shade,1f,.46f*shade)
 
         }
     }
@@ -470,6 +482,35 @@ internal class CanalWorld(context:Context){
     private val hazeMaterial=veilMaterial("river-mist.png").apply{setBaseColor(Color4(.66f,.89f,1f,.16f))}
     private val banks=List(3){lake.model(soft,hazeMaterial).turn(x=90f)}
     private val branches=List(4){lake.model(fishMeshes.getValue("willow").first(),silk)}
+    private val archMist=List(3){
+        val material=veilMaterial("river-mist.png")
+        lake.model(soft,material).turn(x=90f) to material
+    }
+    private val breaths=List(3){Crest(lake)}
+    private val bridgeGlow=lake.model(soft,wash(.32f,.74f,.88f,.27f)).turn(x=90f)
+    // As the dragon leaves the arch, open the mist in two directions and
+    // propagate a wake towards the viewer. The residual rings stay on the river.
+    private fun crossingWind(r:CanalRun){
+        val t=r.time
+        val age=if(r.act>=Act.RETURN)r.flightTime else -1f
+        val wind=smooth((age-.16f)/1.48f)*(1f-smooth((age-1.74f)/4.2f))
+        bridgeGlow.at(.02f,-.002f,-1.675f).size(.56f+.31f*wind,1f,.42f+.22f*wind)
+        archMist.forEachIndexed{i,(sheet,mat)->
+            val side=if(i%2==0)-1f else 1f
+            val x=side*(.12f+i*.072f+.58f*wind)+.16f*sin(.25f*t+i*2f)
+            sheet.at(x,-.087f+.032f*sin(t*.5f+i)+wind*.055f,-1.61f+.21f*i+.34f*wind)
+                .size(.91f-.085f*i,1f,.134f+.04f*cos(t*.23f+i)+wind*.078f)
+            mat.setBaseColor(Color4(.47f,.82f,1f,.19f-i*.031f+.10f*wind))
+        }
+        breaths.forEachIndexed{i,c->
+            val u=(age-.27f-.39f*i)/2.07f
+            if(u<=0f || u>=1f){c.light(0f);return@forEachIndexed}
+            val k=sin(u*PI.toFloat())
+            c.plane.at(.045f-.06f*i,-.1998f+i*.00016f,-1.49f+.39f*i)
+                .size(.096f+u*.84f,1f,.11f+.51f*u)
+            c.light(.46f*k*k)
+        }
+    }
     private fun evening(t:Float){
         vault.at(.042f*sin(t*.093f),.014f*cos(t*.07f),0f)
         banks.forEachIndexed{i,b->
@@ -578,6 +619,7 @@ internal class CanalWorld(context:Context){
     private fun surface(r:CanalRun){
         val t=r.time
         evening(t)
+        crossingWind(r)
         procession.forEach{it.drift(r)}
         quays.forEach{it.drift(t)}
         if(r.act>=Act.BOAT)reflectedLights(r) else {
@@ -766,7 +808,9 @@ internal class CanalWorld(context:Context){
             room.enabled = !afloat
             canal.enabled = afloat || crossing
             finale.enabled = !afloat || r.act>=Act.RETURN
-            if(r.act==Act.LURE)fish.forEach{it.contact.reset()}
+            stageRig.enabled=!afloat
+            moonRig.enabled=afloat
+            if(r.act==Act.LURE)fish.forEach{it.contact.reset();it.stroke.reset()}
             school.enabled = r.act>=Act.LURE
             room.at(0f,if(afloat)-10f else 0f,0f)
             canal.at(0f,if(afloat || crossing)0f else -10f,0f)

@@ -15,6 +15,21 @@ internal object RiverMotion {
         return bud+(reach*ease(1f-distance/.189f)-bud)*opening
     }
 
+    // Centre height of the swimming fish in metres. Leave room for its belly
+    // over the flower and for its tail on the approach to the cabin.
+    fun clearance(r:CanalRun,x:Float,z:Float):Float{
+        val boat=hypot(x-r.boatX,z-r.boatZ)
+        var y=PondOptics.RIVER+.129f*ease((.19f-boat)/.138f)
+        CanalRun.pools.forEachIndexed{i,place->
+            val drift=drift(hypot(place.x-r.boatX,place.z-r.boatZ),1f,i==1)
+            val dx=x-place.x-(if(i==0)-drift else drift)
+            val dz=z-place.z-.26f*drift
+            val opening=ease((.161f-hypot(dx,dz))/.124f)
+            y=max(y,PondOptics.RIVER+.111f*opening)
+        }
+        return y
+    }
+
     fun petalAngle(index:Int,seconds:Float,approach:Float):Float {
         val row=index/7
         val open=ease((seconds-.13f*row-.035f*(index%4))/.74f)

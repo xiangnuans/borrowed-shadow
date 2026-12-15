@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright'),{spawn}=require('node:child_process')
-const dir=path.resolve('evidence/river23')
+const dir=path.resolve('evidence/river24')
 const out=require('esbuild').buildSync({nodePaths:(process.env.NODE_PATH||'').split(path.delimiter), entryPoints:['tools/river/view.js'],bundle:true,minify:true,write:false,loader:{'.glb':'binary','.dat':'binary','.jpg':'dataurl','.png':'dataurl'}})
 const test=process.argv.includes('check')
 ;(async()=>{

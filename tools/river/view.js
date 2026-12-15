@@ -15,7 +15,7 @@ import fins from '../../app/src/main/assets/carp-fin.png'
 import spray from '../../app/src/main/assets/pond-spray.png'
 import stageBytes from '../../app/src/main/assets/canal-mesh.dat'
 import bytes from '../../app/src/main/assets/koi.dat'
-import take from '../../evidence/river23/take.json'
+import take from '../../evidence/river24/take.json'
 const {sin,cos,PI,min,max,abs}=Math,D=PI/180
 const ease=v=>{v=min(1,max(0,v));return v*v*(3-2*v)}
 async function run(){
@@ -110,13 +110,14 @@ async function run(){
  mixer.clipAction(glb.animations[0]).play()
  glb.scene.traverse(o=>o.frustumCulled=false)
  add(new T.HemisphereLight(0xfff2d6,0x81aebc,1.1),scene)
- add(new T.DirectionalLight(0xffd29e,2.05),scene,1,2,2)
- add(new T.DirectionalLight(0xb0eaff,2.29),scene,-1,2,-2)
- add(new T.DirectionalLight(0xffa65a,2.47),scene,1,1,-2)
+ add(new T.DirectionalLight(0xffdbb0,2.13),scene,1,2,2)
+ add(new T.DirectionalLight(0xbef5ff,3.26),scene,-1,2,-2)
+ add(new T.DirectionalLight(0x90cfe7,1.21),scene,1,1,-2)
+ const fill=add(new T.PointLight(0xffae57,.08,.76),scene)
  const point=add(new T.PointLight(0xffbf64,.03,.54),scene)
  const pearl=mesh(scene,ball,new T.MeshStandardMaterial({color:0xffdc87,emissive:0xed9022,roughness:.22}))
  glow(pearl,0xff8223,.077,0,0,.012,.8)
- const coats=[red,amber].map(map=>new T.MeshStandardMaterial({map,normalMap:norm,normalScale:new T.Vector2(.62,.62),roughness:.26,metalness:.05,side:T.DoubleSide}))
+ const coats=[red,amber].map(map=>new T.MeshStandardMaterial({map,normalMap:norm,normalScale:new T.Vector2(.78,.78),roughness:.31,metalness:.09,side:T.DoubleSide}))
  const fin=flat(0xffeee4,veil);fin.transparent=true;fin.depthWrite=false
  for(const key of ['brocade','peduncle'])g[key][0].computeVertexNormals()
  function splash(){
@@ -146,23 +147,23 @@ async function run(){
    const hip=group(arch,-.013),tail=obj(hip,'veil',fin,-.026)
    obj(hip,'peduncle',coat,.013)
    const fins=[-1,1].map(s=>{const q=obj(arch,'fin',fin,.019,-.002,s*.009);q.scale.z=s;return q})
-   const m=flat(0xf4dbbc,coat.map);m.transparent=true;m.depthWrite=false
+   const m=flat(0xd0e0e3,coat.map);m.transparent=true;m.depthWrite=false
    const mirror=obj(scene,'carpReflection',m)
    const shadow=onWater(scene,falloff,0x0a1116,0,-.199,0,1,1,.8)
    const wave=splash()
    return (p,t,swim)=>{
       shadow.visible=mirror.visible=spine.visible=!!p
       if(!p){wave(-1,0,0,0);return}
-      const [x,y,z,yaw,pitch,size,age,cx,cz,energy]=p
-      const f=swim+i*1.7+.53*sin(.84*t+i)
-      spine.position.set(x,y,z);spine.rotation.y=(yaw+3.5*sin(f))*D;spine.scale.setScalar(size)
-      arch.rotation.set(9*sin(f*.48)*D,0,pitch*D,'ZXY')
-      hip.rotation.y=14*sin(f-.94)*D;tail.rotation.y=24*sin(f-1.89)*D;tail.rotation.z=5*sin(f*.8)*D
-      fins.forEach((q,j)=>q.rotation.x=(j?1:-1)*(14*sin(f*.71+j*.34)-11)*D)
+      const [x,y,z,yaw,pitch,size,age,cx,cz,energy,roll,flex,stroke,lift,fan,sweep]=p
+      const f=swim+i*1.7
+      spine.position.set(x,y,z);spine.rotation.y=yaw*D;spine.scale.setScalar(size)
+      arch.rotation.set(roll*D,0,pitch*D,'ZXY')
+      hip.rotation.y=flex*D;tail.rotation.y=stroke*D;tail.rotation.z=lift*D
+      fins.forEach((q,j)=>q.rotation.set(((j?1:-1)*fan+.35*roll)*D,(j?1:-1)*sweep*D,0))
       const h=(y+.201)/(y+.402+camera.position.y),w=(1-h)*size,side=cos(yaw*D)
       mirror.position.set(x*(1-h)+camera.position.x*h+.003*sin(f),-.1993,z+(camera.position.z-z)*h)
-      mirror.scale.set(Math.sign(side)*(.36+.64*abs(side))*w,1,w*(camera.position.z-z)/(.201+camera.position.y)*(1-h)*(.97+.13*sin(f*.62)))
-      m.opacity=min(.64,.61*w)
+      mirror.scale.set(Math.sign(side)*(.36+.64*abs(side))*w,1,w*(camera.position.z-z)/(.201+camera.position.y)*(1-h)*(.75+.11*sin(t*5.6+i)))
+      m.opacity=min(.36,.35*w)
       shadow.position.set(x,-.1989,z);shadow.scale.set(.068*size,.031*size,1);shadow.material.opacity=.79*ease((-.134-y)/.055)
       wave(age,cx,cz,energy)
    }
@@ -171,18 +172,25 @@ async function run(){
    const [[t,x,y,z,swim,age,lx,lz,bite],[ax,ay,az,scale,phase,yaw,bend],shoal,[bx,bz,bow],lit]=take.frames[i]
    const s=i/30
    const arc=ease((s-1.7)/1.15)-ease((s-5)/2.7)
-   const pan=.044*sin(.62*s)
-   camera.position.set(pan,.032+.097*ease((s-4.6)/3),.628+.32*arc+.22*ease((s-5)/2.7))
-   camera.lookAt(pan*.4,-.12+.184*arc+.13*ease((s-5)/2.7),.01)
+   const close=1-ease((s-1.96)/.75)
+   const pan=.044*sin(.62*s)-close*.125
+   camera.position.set(pan,.032+.097*ease((s-4.6)/3)-.041*close,.628+.32*arc+.22*ease((s-5)/2.7)-.191*close)
+   camera.lookAt(pan*.4-.04*close,-.12+.184*arc+.13*ease((s-5)/2.7)-.033*close,.01+.049*close)
    camera.fov=33+15*arc+17*ease((s-5)/2.7)
    camera.updateProjectionMatrix()
    dragon.position.set(ax,ay,az);dragon.scale.setScalar(scale)
    dragon.rotation.set(0,yaw*D,bend*D,'ZYX')
    mixer.setTime(glb.animations[0].duration*phase)
    pearl.position.set(x,y,z);pearl.scale.setScalar(bite&&i<75?1.62:1.05)
+   fill.position.set(ax+.24+.055*sin(t*1.4),-.084+.016*cos(t*2.2),az+.287)
    point.position.set(x-.105,y+.116,z+.153)
    boat.position.set(bx,-.188+.002*sin(t*2.7),bz);boat.rotation.y=bow
-   lilies.forEach((h,j)=>{h.rotation.y=j*74*D;h.rotation.x=.05*cos(t*2+j)})
+   lilies.forEach((h,j)=>{
+     const [x,z]=[[-.26,-.12],[0,.16],[.26,-.12]][j]
+     const drift=(j===1?.154:.103)*ease(1-Math.hypot(x-bx,z-bz)/.189)
+     h.parent.position.set(x+drift*(j===0?-1:1),-.197,z+drift*.26)
+     h.rotation.y=j*74*D;h.rotation.x=.05*cos(t*2+j)
+   })
    lights.forEach((p,j)=>{
      const s=((t-lit[j%3]-Math.floor(j/3)*1.22)/(19+2.1*(j%4)))%1,a=t*1.24+j*4.97
      p.position.set((j%2?1:-1)*(.045+s*(.89+.083*sin(j*5)))+.058*sin(a*.21+4*s),-.199,-1.65+1.24*s+.043*cos(a*.29))

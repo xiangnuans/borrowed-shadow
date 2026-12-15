@@ -107,18 +107,21 @@ for f in range(151,380):
         joint+=q@V((-step,0,0))
         turn(name,last.inverted()@q,f);last=q
     for s,side in [(-1,'R'),(1,'L')]:
-        openEye=1+.14*prance+.19*peek+.10*guard-.39*focus-.23*pull
+        openEye=.95+.13*prance+.22*peek+.10*guard-.26*focus-.20*pull
         for key in ['Lids.','Gaze.']:
             bone=pose[key+side]
             wink=.69*pulse(v,.726,.158) if s<0 and not caught else 0
             bone.scale=(1,1,openEye*(1-.98*max(blink,wink)))
             bone.keyframe_insert('scale',frame=f,group=key+side)
         eye=pose['Gaze.'+side]
-        eye.location=rest[eye.name].inverted()@V((.026*focus-.045*peek-.031*prance,.0,
-            .029*guard-.016*guide+.011*sin(2*b)))
+        # Fixate first; the muzzle follows. A quick glance back follows a miss.
+        glance=(pulse(u,.81,.20)-.7*pulse(u,1.55,.27))*idle
+        side_look=.021*focus-.032*peek-.019*prance+.016*glance
+        eye.location=rest[eye.name].inverted()@V((side_look,-s*.45*side_look,
+            .023*guard-.014*guide+.013*glance+.008*sin(2*b)-.009*focus))
         eye.keyframe_insert('location',frame=f,group=eye.name)
         turn('Brow.'+side,rot(y=.19*prance-.18*focus-.13*blink+.26*peek+.23*guard-.19*pull),f)
-        turn('Mane.'+side,rot(0,.089*sin(2*b-.34)+.26*leap-.19*load-.16*pulse(v,.13,.084)-.27*sneeze,.122*s*cos(b)),f)
+        turn('Mane.'+side,rot(0,.055*sin(2*b-.34+s*.21)+.166*leap-.095*load-.12*pulse(v,.13,.094)-.15*sneeze,.063*s*cos(b)),f)
         turn('Ear.'+side,rot(s*(.32*peek+.14*prance-.21*focus),.1*sin(2*b)+.34*blink,
             s*(.23*prance+.25*peek-.32*leap-.2*pull)),f)
         for i in range(4):

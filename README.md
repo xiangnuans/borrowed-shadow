@@ -2,7 +2,7 @@
 
 小龙追着你手里的夜明珠。它一抬头，绢幕上那道影子先张了嘴。
 
-这个分支的默认入口是 Android Spatial 1.7（8），使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。包名为 `com.xiangnuan.shadowtheatre`，面向 API 35、arm64-v8a。离线运行。开场的「一嚏成蝶」和回礼的「借月引鲤」仅在原生版提供。Mac 上的独立 WebGL 版本见 [palm](palm/README.md)。
+这个分支的默认入口是 Android Spatial 1.8（9），使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。包名为 `com.xiangnuan.shadowtheatre`，面向 API 35、arm64-v8a。离线运行。开场的「一嚏成蝶」和回礼的「借月引鲤」仅在原生版提供。Mac 上的独立 WebGL 版本见 [palm](palm/README.md)。
 
 ## 怎样玩
 
@@ -22,10 +22,13 @@
 
 ## 一嚏成蝶
 
+1.8 的青龙用分层鳞片、绺状鬃毛和独立虹膜表现近景。鳞片边缘有磨色，玉鳞和铜角的法线与粗糙度贴图嵌入 GLB。开场时暖光随月珠移动。
+
 青龙的侧头、耳尖、眉弓、眼睛、下颌、须和前爪由 Blender 骨骼驱动。玩家移动月珠时，游戏根据珠子的位置调整整体朝向。龙影仍是独立的幕上剪影。金蝶能落在珠子上，另有三只在杯口引路。金蝶由左右独立振动的翅膀和躯干组成，位置随月珠运动。
 
 - `ButterflyBeat.kt` 按游戏状态选择动作段。动画前六秒保留出桥动作，导出的 GLB 保留 Blender 帧号，开场从第 151 帧（151/24 秒）开始。咬合时机和入盏条件由本地逻辑处理，镜头不移动。
-- `app/src/main/assets/yuxie.glb` 是原生版的单网格骨骼资产。用 Blender 4.5 后台运行 `blender -b --factory-startup -t 2 --python-exit-code 1 -P dragon/atelier.py -- prologue` 重新制作。将生成的 `evidence/spark/Yuxie-lite.glb` 复制为上述文件。可在同一输出目录中打开可编辑的 `Yuxie.blend`，从第 151 帧检查开场。
+- `app/src/main/assets/yuxie.glb` 是原生版的单网格骨骼资产。材质和近景造型见 `dragon/patina.py`。用 Blender 4.5 后台运行 `blender -b --factory-startup -t 2 --python-exit-code 1 -P dragon/atelier.py -- prologue` 重新制作。将生成的 `evidence/spark/Yuxie-lite.glb` 复制为上述文件。可在同一输出目录中打开可编辑的 `Yuxie.blend`，从第 151 帧检查开场。
+- 运行 `node tools/prologue/check-finishes.cjs`，检查 GLB 内的玉鳞、铜角、鬃毛、虹膜、瞳孔和高光六种材质及内嵌贴图。预览工具的 `node tools/prologue/record.cjs portrait` 使用 1280 × 720 的额外机位录制前 5.8 秒，`node tools/prologue/record.cjs dodge` 录制 12 秒固定游戏机位。两者都使用 `Take.java` 的同一条躲闪轨迹。
 - 在预览工具的 Node 环境运行 `node tools/prologue/check-pose.cjs`，检查导出模型第 151 至 379 帧。固定开场姿态，从正面及左右各 15°、22° 检查两只后爪的投影是否仍在肩部后方。此检查不覆盖头显上的实际遮挡。
 - `OpeningStance.kt` 让青龙追珠时绕前爪转身。用 `Take.java` 生成两条预览数据后，运行 `node tools/prologue/check-contact.cjs`，逐帧测量前爪尖在压低肩背时的滑动幅度、离开桌面的高度及最低点。
 - 在根目录运行 `python3 tools/butterfly.py` 和 `python3 tools/chime.py` 可重建金蝶、色带和落珠音效。

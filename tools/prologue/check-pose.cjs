@@ -8,7 +8,12 @@ const {GLTFLoader} = require('three/examples/jsm/loaders/GLTFLoader.js')
 
 async function check(path) {
   const bytes = readFileSync(path)
-  const {scene, animations} = await new GLTFLoader().parseAsync(
+  // Node needs only the skeleton and vertices. The WebGL recording loads
+  // the embedded PBR images using the browser's real texture decoder.
+  const loader = new GLTFLoader().register(() => ({
+    name: 'geometryOnly', loadTexture: async () => new T.Texture()
+  }))
+  const {scene, animations} = await loader.parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
   const model = new T.Group()
   model.add(scene)

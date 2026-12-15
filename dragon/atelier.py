@@ -134,11 +134,16 @@ def oval(pos,dim,m,w,rot=(0,0,0),k=16):
         a=(t-.5)*(pi-.001)
         return V(pos)+R@V((dim[0]*cos(a)*cos(u*tau),dim[1]*cos(a)*sin(u*tau),dim[2]*sin(a)))
     surface(max(6,k//2),k,f,m,w)
+def smooth(a,b,t):
+    v=max(0,min(1,(t-a)/(b-a)));return v*v*(3-2*v)
 def radius(d):
     return .011+(.404+.085*sin(d*.95)**2)*max(0,1-(max(0,min(1,d/L)))**2.05)**.76
 def flank(d,a,h=0):
     r=radius(d)+h
     return V((-d,r*sin(a),r*cos(a)*1.05))
+if prologue:
+    detail=root/'dragon/patina.py'
+    exec(compile(detail.read_text(),str(detail),'exec'))
 surface(100 if lite else 154,16 if lite else 32,lambda t,u:flank(L*t,tau*u),skin,body_w)
 d=.025;row=0
 while d<L-.21:
@@ -146,19 +151,22 @@ while d<L-.21:
     for j in range(-6,7):
         a=.355*(j+.18*(row%2));x=d+(.5*l if j%2 else 0)
         color=random.choice(jade)
-        def plate(t,v):
-            s=2*v-1
-            q=x+l*(.99*t-.57*s*s*t**2+.24*s*s*(1-t))
-            lift=r*(.034+.16*t+.048*sin(pi*t)-.041*s*s)
-            return flank(q,a+.235*s,lift)
-        surface(5,6,plate,lambda t,v:color,body_w,False,False)
-        if j%2==0 or rand()<.45:
-            def hem(t,v):return plate(.956+.044*t,v)+V((.0004,.0014*sin(a),.0014*cos(a)))
-            surface(1,6,hem,gold if rand()<.38 else horn,body_w,False,False)
+        if prologue:
+            armour(x,a,r,l,color)
+        else:
+            def plate(t,v):
+                s=2*v-1
+                q=x+l*(.99*t-.57*s*s*t**2+.24*s*s*(1-t))
+                lift=r*(.034+.16*t+.048*sin(pi*t)-.041*s*s)
+                return flank(q,a+.235*s,lift)
+            surface(5,6,plate,lambda t,v:color,body_w,False,False)
+            if j%2==0 or rand()<.45:
+                def hem(t,v):return plate(.956+.044*t,v)+V((.0004,.0014*sin(a),.0014*cos(a)))
+                surface(1,6,hem,gold if rand()<.38 else horn,body_w,False,False)
     def scute(t,v):
         s=2*v-1
         return flank(d+l*(1.23*t-.35*s*s),pi+.91*s,r*(.047+.06*t+.025*cos(s*pi)))
-    surface(5,10,scute,lambda t,v:buff if t<.8 else horn,body_w,False,False)
+    surface(5,10,scute,lambda t,v:buff if t<.8 else umber if prologue else horn,body_w,False,False)
     if row%2==0:
         tube([(-d,0,r*.9,r*.17),(-d-r*.32,0,r*1.42,r*.19),(-d-r*.7,0,r*1.73,r*.105),(-d-r,0,r*1.91,.002)],gold if row%6==0 else red[3],body_w,9,3,.62)
     d+=l*.785;row+=1
@@ -181,7 +189,9 @@ for i in range(7):
     oval((x,0,.308-.039*i),(.159,.177-.009*i,.055),jade[i%4],head,(0,.22,0))
 for i in range(14):
     t=i/13
-    tube([(1.69-.28*t,.22*(2*t-1),-.43,.047),(1.46,.35*(2*t-1),-.564,.057),(.99+.21*t,.4*(2*t-1),-.625-rand()*.12,.024),(.78+rand()*.22,.39*(2*t-1),-.59-rand()*.2,.001)],buff if i%3 else horn,frill,7)
+    tube([(1.61-.19*t,.121*(2*t-1),-.365,.019),(1.51,.175*(2*t-1),-.505,.037),
+          (1.424+.051*t,.235*(2*t-1),-.594,.032),(1.237,.25*(2*t-1),-.628-rand()*.112,.023),
+          (.944+rand()*.235,.28*(2*t-1),-.584-rand()*.167,.001)],buff if i%3 else horn,frill,10,5)
 
 for s,side in [(-1,'R'),(1,'L')]:
     section='02   |   龙首'
@@ -193,13 +203,21 @@ for s,side in [(-1,'R'),(1,'L')]:
     lid=bone('Lids.'+side,(.649,.46*s,.117),(.68,.55*s,.116),head)
     ear=bone('Ear.'+side,(-.1,.36*s,.13),(-.81,.71*s,.37),head)
     brow=bone('Brow.'+side,(.635,.39*s,.208),(.12,.63*s,.425),head)
-    egg(.556,.408,.109,.244,.127,.183,coal,lid,.22,-.25)
+    egg(.579,.416,.109,.198,.124,.141,coal,lid,.22,-.25)
     egg(.615,.454,.111,.167,.112,.145,horn,lid,.1,-.25,26)
-    egg(.666,.506,.104,.131 if prologue else .112,.077,.114,amber,eye,.16,-.43,24)
-    egg(.702,.567,.105,.032,.018,.102,coal,eye,-.07,-.5)
-    glow=.033 if prologue else .021
-    egg(.735,.583 if prologue else .577,.145,glow,glow,glow,catch,eye)
-    egg(.666,.584,.118,.007,.009,.008,catch,eye)
+    if prologue:
+        crest(s,egg,line,ear,brow)
+        molten_eye(s,eye,lid)
+        line([(.36,.528,.107,.003),(.49,.572,.015,.018),(.636,.574,-.002,.028),
+              (.738,.518,.032,.022),(.836,.409,.099,.003)],horn,lid,12,6)
+        line([(.36,.536,.137,.006),(.50,.578,.196,.024),(.656,.565,.188,.031),
+              (.778,.524,.133,.024),(.862,.373,.067,.003)],coal,lid,12,6)
+    else:
+        egg(.666,.506,.104,.112,.077,.114,amber,eye,.16,-.43,24)
+        egg(.702,.567,.105,.032,.018,.102,coal,eye,-.07,-.5)
+        glow=.021
+        egg(.735,.577,.145,glow,glow,glow,catch,eye)
+        egg(.666,.584,.118,.007,.009,.008,catch,eye)
     line([(.32,.489,.174,.019),(.517,.544,.223,.071),(.642,.561,.208,.058),(.749,.539,.154,.046),(.87,.377,.089,.005)],skin,brow)
     line([(.254,.501,.171,.021),(.475,.572,.243,.042),(.621,.59,.231,.041),(.76,.532,.167,.032),(.90,.368,.108,.002)],gold,brow)
     line([(.292,.459,.134,.01),(.452,.552,-.004,.048),(.634,.529,-.04,.041),(.787,.413,.032,.04),(.864,.341,.09,.005)],buff)
@@ -215,8 +233,8 @@ for s,side in [(-1,'R'),(1,'L')]:
     for i in range(13):
         a=i/13
         line([(.706,.487,.207,.009),(.56,.588,.272+a*.082,.022),(.218,.636,.319+a*.148,.024),(-.10,.663,.427+a*.183,.013),(-.26-rand()*.18,.642,.679+a*.214,.0006)],horn if i%3 else buff,brow,6)
-    line([(.18,.483,-.155,.063),(.47,.443,-.122,.059),(.83,.367,-.168,.05),(1.25,.30,-.243,.052),(1.63,.3,-.236,.054),(1.86,.244,-.212,.059),(1.961,0,-.185,.036)],buff)
-    line([(.43,.4,-.251,.039),(.8,.346,-.315,.05),(1.14,.299,-.345,.045),(1.64,.293,-.35,.051),(1.88,.08,-.322,.017)],horn,jaw)
+    line([(.27,.469,-.15,.011),(.47,.443,-.137,.053),(.83,.367,-.184,.034),(1.25,.30,-.227,.026),(1.63,.3,-.217,.036),(1.86,.244,-.212,.021),(1.919,0,-.205,.008)],buff,head,14,6)
+    line([(.44,.292,-.235,.003),(.8,.314,-.309,.026),(1.14,.287,-.349,.023),(1.575,.29,-.325,.024),(1.779,.238,-.318,.013),(1.868,.046,-.293,.002)],buff,jaw,12,7)
     for j in range(9):
         x=.784+j*.116
         y=.291 if j<3 else .247
@@ -225,10 +243,10 @@ for s,side in [(-1,'R'),(1,'L')]:
         line([(x,y,-.222,.045 if long else .036),(x-.012,y+.013,-.228-.51*h,.031 if long else .019),(x-.043,y+.009,-.23-h,.001)],ivory,head,10)
     egg(1.754,.227,.052,.172,.133,.143,jade[2],head,.21,-.5)
     egg(1.807,.318,.085,.108,.045,.077,coal,head,.48,-.49)
-    line([(1.666,.319,.073,.022),(1.735,.351,.154,.047),(1.849,.322,.15,.038),(1.909,.293,.057,.025),(1.884,.298,.028,.002)],horn)
+    line([(1.666,.319,.073,.022),(1.735,.351,.154,.034),(1.849,.322,.15,.032),(1.909,.293,.057,.025),(1.884,.298,.028,.002)],horn,head,15,7)
     for j in range(9):
         a=1.02+j*.071
-        egg(a,.303,-.086+.027*sin(j*.79),.077,.036,.059,jade[(j+1)%5],head,.38)
+        egg(a,.303,-.086+.027*sin(j*.79),.084,.048,.065,jade[(j+1)%5],head,.38)
     line([(.756,.301,.156,.045),(1.04,.277,.076,.066),(1.336,.262,.041,.076),(1.569,.251,.05,.069),(1.731,.24,.16,.012)],jade[1])
     for i in range(6):
         egg(.98+i*.115,.304,.016-.012*i,.106,.046,.069,jade[i%3],head,.46)
@@ -250,9 +268,9 @@ for s,side in [(-1,'R'),(1,'L')]:
             line([(.712,.488,.196,.015),(.55,.575,.269+f*.04,.043),
                   (.25,.61,.332+f*.14,.051),(-.06,.64,.426+f*.18,.039),
                   (-.40-f*.26,.66,.497+f*.20,.021),(-.67-f*.37,.69,.70+f*.25,.001)],
-                  gold if j%2==0 else buff,brow)
-        for j in range(13):
-            a=j/12
+                  gold if j%2==0 else horn,brow,10,6)
+        for j in range(4):
+            a=j/3
             line([(.26,.515,.12-a*.245,.019),(-.035,.61,.055-a*.34,.061),
                   (-.436,.648,.173-a*.49,.037),(-.759-a*.32,.675,.226-a*.71,.001)],
                   red[j%6],head)
@@ -272,16 +290,19 @@ for s,side in [(-1,'R'),(1,'L')]:
     line(path,gold,lambda p:blend(whisk,(1.61-p.x)*1.75-.28),10,7)
     mane=bone('Mane.'+side,(-.21,.42*s,.008),(-1.56,.66*s,.062),head)
     def flow(p):return blend([head,mane],(-p.x-.18)*1.4)
-    for i in range(208):
-        h=rand()*1.01-.472
-        a=rand();x=.18-rand()*.48;y=.19+.25*a
-        l=1.16+rand()*1.23
-        r=.052+rand()*.036 if i<29 else .0037+rand()*.012
-        q=rand()*.32
-        line([(x,y,h*.71,r*.4),(-.33,y+.11,h,r),(-.738,y+.20,h*1.23+.09,r*1.04),(-l*.62,y+.264,h*1.36+.136+q,r*.69),(-l*.834,y+.171,h*1.58+.191,r*.334),(-l,y+.21+rand()*.19,h*1.478+.057+q,.0006)],random.choice(red),flow,6,3,.73)
-    for i in range(24):
-        a=i/24
-        line([(.076,.339,.21,.015),(-.243,.461,.279+a*.135,.017),(-.737,.537,.337+a*.237,.021),(-1.134,.578,.427+a*.319,.012),(-1.53-rand()*.38,.467,.579+a*.237,.0002)],random.choice(red),flow,6)
+    if prologue:
+        groom(s,mane)
+    else:
+        for i in range(208):
+            h=rand()*1.01-.472
+            a=rand();x=.18-rand()*.48;y=.19+.25*a
+            l=1.16+rand()*1.23
+            r=.052+rand()*.036 if i<29 else .0037+rand()*.012
+            q=rand()*.32
+            line([(x,y,h*.71,r*.4),(-.33,y+.11,h,r),(-.738,y+.20,h*1.23+.09,r*1.04),(-l*.62,y+.264,h*1.36+.136+q,r*.69),(-l*.834,y+.171,h*1.58+.191,r*.334),(-l,y+.21+rand()*.19,h*1.478+.057+q,.0006)],random.choice(red),flow,6,3,.73)
+        for i in range(24):
+            a=i/24
+            line([(.076,.339,.21,.015),(-.243,.461,.279+a*.135,.017),(-.737,.537,.337+a*.237,.021),(-1.134,.578,.427+a*.319,.012),(-1.53-rand()*.38,.467,.579+a*.237,.0002)],random.choice(red),flow,6)
     section='05   |   四足'
     for pair,d in enumerate((1.45,7.18)):
         r=radius(d)
@@ -328,20 +349,19 @@ for key,g in batches.items():
     mesh=bpy.data.meshes.new(key)
     mesh.from_pydata(g.v,[],g.f)
     if lite:
-        # Store the carved colours at face corners, so neighbouring sections
-        # share just two finishes. No external textures or atlas seams.
+        # Local vertex colours share a few PBR finishes across the skin.
         colors=mesh.color_attributes.new(name='Enamel',type='FLOAT_COLOR',domain='CORNER')
-        finishes=[material("Jade","FFFFFF",.23,.39),material("Copper","FFFFFF",.68,.30)]
         if prologue:
-            finishes += [material("Honey","FFFFFF",.21,.24,lit=.36), material("Spark","FFFFFF",.04,.22,lit=2.0)]
-            finishes[2].node_tree.nodes.get('Principled BSDF').inputs['Emission Color'].default_value=rgb("FFA029")
-        for mat in finishes:
-            t=mat.node_tree;v=t.nodes.new('ShaderNodeVertexColor');v.layer_name=colors.name
-            t.links.new(v.outputs['Color'],t.nodes.get('Principled BSDF').inputs['Base Color'])
-            mesh.materials.append(mat)
-        mesh.polygons.foreach_set('material_index',[2 if prologue and m==amber else 3 if prologue and m==catch else int(m.metallic>.5) for m in g.m])
-        for poly,m in zip(mesh.polygons,g.m):
-            for j in poly.loop_indices:colors.data[j].color=m.diffuse_color
+            finish_materials(mesh,g)
+        else:
+            finishes=[material("Jade","FFFFFF",.23,.39),material("Copper","FFFFFF",.68,.30)]
+            for mat in finishes:
+                t=mat.node_tree;v=t.nodes.new('ShaderNodeVertexColor');v.layer_name=colors.name
+                t.links.new(v.outputs['Color'],t.nodes.get('Principled BSDF').inputs['Base Color'])
+                mesh.materials.append(mat)
+            mesh.polygons.foreach_set('material_index',[int(m.metallic>.5) for m in g.m])
+            for poly,m in zip(mesh.polygons,g.m):
+                for j in poly.loop_indices:colors.data[j].color=m.diffuse_color
     else:
         mats=list(dict.fromkeys(g.m))
         for m in mats:mesh.materials.append(m)
@@ -361,8 +381,6 @@ for key,g in batches.items():
     mod=o.modifiers.new('骨骼 · Deform','ARMATURE');mod.object=dragon
     mod.use_deform_preserve_volume=True
     print(key,len(g.v),len(g.f),flush=True)
-def smooth(a,b,t):
-    v=max(0,min(1,(t-a)/(b-a)));return v*v*(3-2*v)
 def rot(x=0,y=0,z=0):
     return Q((0,0,1),z)@Q((0,1,0),y)@Q((1,0,0),x)
 pose=dragon.pose.bones
@@ -479,7 +497,7 @@ if mode in ('release','lite','prologue'):
     for mesh in art.objects:mesh.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(out/('Yuxie-lite.glb' if lite else 'Yuxie.glb')),export_format='GLB',use_selection=True,
         export_animations=True,export_frame_range=True,export_force_sampling=True,export_frame_step=1,
-        export_skins=True,export_yup=True,export_animation_mode='ACTIVE_ACTIONS',
+        export_vertex_color="ACTIVE" if prologue else "MATERIAL",export_skins=True,export_yup=True,export_animation_mode='ACTIVE_ACTIONS',
         export_cameras=False,export_lights=False)
     print('RIG',len(bones),'duration',scene.frame_end,flush=True)
     for f in args[1:]:render(int(f),'art'+f,1920,17)

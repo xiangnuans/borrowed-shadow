@@ -7,7 +7,12 @@ const {GLTFLoader} = require('three/examples/jsm/loaders/GLTFLoader.js')
 
 async function check() {
   const bytes = readFileSync('app/src/main/assets/yuxie.glb')
-  const {scene, animations} = await new GLTFLoader().parseAsync(
+  // Node needs only the skeleton and vertices. The WebGL recording loads
+  // the embedded PBR images using the browser's real texture decoder.
+  const loader = new GLTFLoader().register(() => ({
+    name: 'geometryOnly', loadTexture: async () => new T.Texture()
+  }))
+  const {scene, animations} = await loader.parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
   const actor = new T.Group()
   actor.add(scene)

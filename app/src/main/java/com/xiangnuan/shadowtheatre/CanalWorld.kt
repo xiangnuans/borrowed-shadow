@@ -72,15 +72,17 @@ internal class CanalWorld(context:Context){
     private val finale=space.child()
     private val guest=finale.child().turn(y=-27f)
 
+    private val pearlBounce=finale.child()
+
     // The river scenery has baked colour. Only the skinned PBR actor receives these lights.
     init {
         fun light(color:Int,lux:Float,tilt:Float,yaw:Float){
             finale.child().turn(tilt,yaw).components.set(DirectionalLightComponent(pigment(color),lux,false))
         }
         light(0xffdfb9, 910f, -36f, 28f)
-        light(0xaedffa, 440f, -19f, -54f)
+        light(0xb9ddda, 305f, -19f, -54f)
         light(0xffbb74, 960f, -35f, 149f)
-        finale.child().at(.19f,-.09f,.21f).components.set(PointLightComponent(pigment(0xffaf60),64f,.64f))
+        pearlBounce.components.set(PointLightComponent(pigment(0xffb052),33f,.64f))
     }
     private val rig=try {
         context.assets.open("yuxie.glb").use { stream ->
@@ -448,6 +450,10 @@ internal class CanalWorld(context:Context){
                 else -> 1f
             })
         }
+        // Keep the amber reflection above the moving pearl during the prologue.
+        // Offset the emitter towards the viewer to avoid a hot spot in the eye.
+        if(!afloat)pearlBounce.at(r.x,r.y,r.z+.082f)
+        else pearlBounce.at(.19f,-.09f,.21f)
         filigree.turn(t*49f,t*32f)
         halo.turn(-t*29f,t*53f)
         if(!afloat){

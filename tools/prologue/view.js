@@ -17,7 +17,7 @@ async function run(){
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.025,6)
  camera.position.set(0,.047,.94)
- renderer.setSize(960,960)
+ renderer.setSize(innerWidth,innerHeight)
  document.body.append(renderer.domElement)
  const load=new T.TextureLoader()
  const [paper,lake,porcelain,leaf,falloff,waveTex]=await Promise.all([silk,river,glaze,silkGold,soft,foam].map(url=>load.loadAsync(url)))
@@ -108,11 +108,11 @@ async function run(){
  const mix=new T.AnimationMixer(glb.scene)
  const track=mix.clipAction(glb.animations[0]);track.play()
  glb.scene.traverse(o=>{if(o.isMesh)o.frustumCulled=false})
- add(new T.HemisphereLight(0xffefd7,0xc26b45,1.19),scene)
- add(new T.DirectionalLight(0xffdfb9,2.37),scene,1,2,2)
- add(new T.DirectionalLight(0x97edff,1.48),scene,-2,1,1)
- add(new T.DirectionalLight(0xffb763,3.65),scene,.4,1,-2)
- const point=add(new T.PointLight(0xffb052,.049,.64),scene)
+ add(new T.HemisphereLight(0xffedd1,0xaf643a,.89),scene)
+ add(new T.DirectionalLight(0xffdfb9,2.15),scene,1,2,2)
+ add(new T.DirectionalLight(0xb9ddda,.91),scene,-2,1,1)
+ add(new T.DirectionalLight(0xffba79,3.41),scene,.4,1,-2)
+ const point=add(new T.PointLight(0xffb052,.026,.64),scene)
  const wings=Array.from({length:11},()=>{
   const pivot=group(room),mat=flat(0xffffff,leaf)
   const l=obj(pivot,butterfly.foil,mat),r=obj(pivot,butterfly.foil,mat)
@@ -140,7 +140,7 @@ async function run(){
   shadow.scale.set(2.39,2.39,.049);shadow.rotation.z=(-16+3*sin(2*t)-8*strike)*D
   iris.scale.set(.67,t%4<.14?.03:.26+.19*strike,.7)
   jaw.rotation.z=(-9-20*q-17*strike)*D
-  pearl.position.set(x,y,z);point.position.set(x,y,z+.018)
+  pearl.position.set(x,y,z);point.position.set(x,y,z+.082)
   halo.rotation.set(PI/2-t*29*D,t*53*D,0);fil.rotation.set(PI/2+t*49*D,t*32*D,0)
   glint.position.set(x,-.205,z);glint.scale.setScalar(.13+.24*y)
   const blackout=bloom<50?smooth(bloom/.26)*(1-.63*smooth((bloom-1.68)/1.1)):0
@@ -187,8 +187,21 @@ async function run(){
    d.position.set(x0+(fx+.268*cos(a+u*4)*u-x0)*k,y0+(fy+.22*u+.063*sin(a+bloom*3)-y0)*k,.146+.132*cos(a+u*3))
    d.scale.setScalar(.001+(.081+.097*Math.abs(cos(a)))*(1-k+k*sin(PI*u))*(cross?1-smooth(age/.58):1))
   })
+  // Optional detail rehearsal with the same geometry, timing and light rig.
+  // The in-game camera stays fixed.
+  if(route==='portrait'){
+   const sweep=smooth(t/5.8)
+   const target=new T.Vector3(ax-.015,ay+.006,az+.047)
+   const angle=.05+.55*sweep
+   const distance=.553+.10*sweep
+   camera.position.set(target.x+distance*sin(angle),target.y+.041+.045*sweep,target.z+distance*cos(angle))
+   camera.aspect=innerWidth/innerHeight
+   camera.fov=33
+   camera.lookAt(target)
+   camera.updateProjectionMatrix()
+  }
   renderer.render(scene,camera)
-  return hint
+  return route==='portrait'?'':hint
  }
  window.paint('dodge',0)
 }

@@ -1,9 +1,35 @@
 """Extra Blender take. Invoked by atelier.py in 'prologue' mode.
 Keep the bridge scene in frames 1..144; place short interactive poses beyond it.
-Frame 151 = 6.25 s. Times below are relative to that frame.
+Frame 151 = 151 / 24 s in the exported clip. Times below are relative to that frame.
 """
 def pulse(t,c,w):
     return exp(-((t-c)/w)**2)
+# Rest-space vectors are in Blender units. During the wind-up the wrist is
+# stationary. The elbow bends in the shoulder/wrist/pole plane, with no scale.
+palm_down=rot(.285,.345)
+toe=V((.679,-.13,-.434))
+plant=V((-1.40,-.49,-3.0-(palm_down@toe).z))
+
+def brace(k,shoulder,parent,turns,weight):
+    a,b,_=bones[k+'.Upper']
+    _,c,_=bones[k+'.Lower']
+    # Lift the wrist before the arm swings through. Interpolating angles alone
+    # would send the toe through the tabletop for two frames on push-off.
+    wrist=plant+V((0,0,.22*sin(pi*weight)))
+    axis=wrist-shoulder
+    d=axis.length
+    if d>=(b-a).length+(c-b).length and weight>.99:
+        raise ValueError(f"Unreachable wrist at frame {f}")
+    axis.normalize()
+    pole=V((-1,-.48,0))
+    normal=(pole-axis*pole.dot(axis)).normalized()
+    along=((b-a).length_squared-(c-b).length_squared+d*d)/(2*d)
+    elbow=shoulder+axis*along+normal*sqrt(max(0,(b-a).length_squared-along*along))
+    up=(b-a).rotation_difference(elbow-shoulder)
+    low=(c-b).rotation_difference(wrist-elbow)
+    targets=[parent.inverted()@up,up.inverted()@low,low.inverted()@palm_down]
+    return [free.slerp(goal,weight) for free,goal in zip(turns,targets)]
+
 scene.frame_end=379
 for frame,name in [(151,'偷看'),(223,'嗅珠'),(247,'扑'),(261,'扑空'),(268,'喷嚏'),
                    (301,'影子衔珠'),(319,'拔河'),(343,'蝶引入盏')]:
@@ -14,9 +40,19 @@ for f in range(151,380):
     v=u-4.55 if u<6.25 else u-6.25
     caught=u>=6.25
     idle=1-smooth(2.96,3.24,u)
+    if not caught and v>0:
+        idle=smooth(1.16,1.45,v)
     prance=pulse(u,1.43,.42)*idle
     focus=smooth(3,4,u)*(1-smooth(4,4.32,u))
-    leap=smooth(4.03,4.39,u)*(1-smooth(0,.31,v))
+    # Push off just before the jaws open, overshoot, then recoil. Match the
+    # silhouette and the phase of secondary motions at both branch points.
+    drive=smooth(4.06,4.33,u)
+    leap=drive*(1-smooth(.015,.28,v))
+    load=smooth(3.06,3.87,u)*(1-smooth(4.03,4.25,u))
+    thrust=pulse(u,4.31,.079)
+    landing=smooth(.97,1.39,v) if not caught else 0
+    grip=1-smooth(4.055,4.29,u)+landing
+    settle=pulse(v,1.23,.12) if not caught else 0
     inhale=pulse(v,.205,.128) if v>=0 and not caught else 0
     sneeze=pulse(v,.39,.102) if v>=0 and not caught else 0
     wobble=sin((v-.42)*17)*pulse(v,.64,.32) if v>.42 and not caught else 0
@@ -26,25 +62,27 @@ for f in range(151,380):
     snap=pulse(u,8.21,.126)
     guide=smooth(8.15,8.68,u)
     guard=stolen*(1-guide)
-    b=tau*(u%3)/3
+    phase_time=u if not caught else u-1.70
+    b=tau*phase_time/3
     blink=max(pulse(u,.46,.071),pulse(u,2.37,.084),pulse(u,4.02,.063),
               pulse(u,4.94,.125),pulse(u,6.42,.094),pulse(u,8.164,.096))
-    surge=.16*prance-.24*focus+.49*leap-.17*inhale+.36*sneeze-.19*peek+.11*pull-.2*snap
-    loc=V((surge,-.27*prance-.32*leap-.24*peek-.1*guard,
-           .057*sin(b)*idle+.09*prance+.072*focus-.07*leap+.213*inhale-
+    surge=.09*prance-.43*load+.55*leap+.13*thrust-.23*inhale+.37*sneeze-.19*peek+.11*pull-.2*snap
+    loc=V((surge,-.12*prance-.21*leap-.24*peek-.1*guard,
+           -.45*grip-.31*load-.075*settle+.031*sin(b)*idle+.04*prance-.10*leap+.213*inhale-
            .153*sneeze+.109*peek+.22*guard-.12*pull+.208*snap-.073*guide))
     pose[base].location=rest[base].inverted()@loc
     pose[base].keyframe_insert('location',frame=f,group=base)
     turn(base,rot(),f)
     turn(head,rot(.075*prance+.16*wobble-.16*peek+.12*guard-.23*pull,
-        .111*idle+.032*sin(b)*idle+.015*prance-.059*focus+.009*leap-.296*inhale+.249*sneeze
+        -.036*grip+.021*sin(b)*idle+.045*prance-.155*load+.084*leap-.296*inhale+.249*sneeze
         +.157*peek-.262*guard+.117*pull-.20*snap+.125*guide,
         -.56-.21*prance+.27*focus-.04*leap-.2*inhale+.14*wobble-.50*peek-.14*guard+
         .158*pull-.25*snap+.21*guide),f)
-    turn(jaw,rot(y=.017+.029*(1+sin(b*2))*idle+.355*leap+.12*inhale+.442*sneeze+
+    turn(jaw,rot(y=.017+.029*(1+sin(b*2))*idle+.393*smooth(4.16,4.35,u)*(1-smooth(0,.21,v))+.12*inhale+.442*sneeze+
         .074*peek+.123*guard+.178*pull+.143*snap),f)
     turn(frill,rot(y=.18*sin(2*b-.3)+.30*leap-.42*sneeze),f)
     last=Q()
+    joint=loc.copy()
     for i,name in enumerate(spine):
         d=(i+.5)*step
         beat=2*b-.91*d
@@ -56,9 +94,17 @@ for f in range(151,380):
                  -.38*smooth(4.35,6.1,d)+.88*smooth(7.17,10.2,d))
         heading=(-.56+.16*smooth(.33,1.66,d)-.25*smooth(2.18,4.84,d)
                  +.56*smooth(5.1,7.1,d)+.71*smooth(7.3,10.1,d))
-        q=rot(.054*sin(beat),
-              incline+.087*sin(beat)-.13*leap*exp(-d*.54)+.18*pulse(v,.39+.093*d,.16),
+        # Shoulder extension leads the travelling crest, then the spine brakes.
+        wave=pulse(u,4.24+.078*d,.115) if not caught else pulse(v,-.31+.078*d,.115)
+        tension_wave=load*(.19*exp(-((d-2.15)/1.25)**2)-.18*exp(-((d-4.6)/1.4)**2))
+        q=rot(.042*sin(beat),
+              incline+.052*sin(beat)+tension_wave-.25*wave+.12*thrust*exp(-d*.7)
+              +(.18*pulse(v,.39+.093*d,.16) if not caught else 0),
               heading+.069*sin(b-.91*d)-.11*prance*exp(-d*.78))
+        if name==bones['Fore.R.Upper'][2]:
+            shoulder=joint+q@(bones['Fore.R.Upper'][0]-bones[name][0])
+            shoulder_frame=q
+        joint+=q@V((-step,0,0))
         turn(name,last.inverted()@q,f);last=q
     for s,side in [(-1,'R'),(1,'L')]:
         openEye=1+.14*prance+.19*peek+.10*guard-.39*focus-.23*pull
@@ -72,19 +118,25 @@ for f in range(151,380):
             .029*guard-.016*guide+.011*sin(2*b)))
         eye.keyframe_insert('location',frame=f,group=eye.name)
         turn('Brow.'+side,rot(y=.19*prance-.18*focus-.13*blink+.26*peek+.23*guard-.19*pull),f)
-        turn('Mane.'+side,rot(0,.105*sin(2*b-.34)+.18*leap-.27*sneeze,.122*s*cos(b)),f)
+        turn('Mane.'+side,rot(0,.089*sin(2*b-.34)+.26*leap-.19*load-.16*pulse(v,.13,.084)-.27*sneeze,.122*s*cos(b)),f)
         turn('Ear.'+side,rot(s*(.32*peek+.14*prance-.21*focus),.1*sin(2*b)+.34*blink,
             s*(.23*prance+.25*peek-.32*leap-.2*pull)),f)
         for i in range(4):
             whip=pulse(v,.42+.044*i,.124) if not caught else pulse(u,8.23+.048*i,.153)
             turn('Vibrissa.'+side+'.'+str(i),rot(.067*s*cos(2*b-i),
-                .088*sin(2*b-.8*i)+.1*leap-.163*whip,.071*s*cos(2*b-.8*i)),f)
+                .088*sin(2*b-.8*i)+.16*smooth(4.12+.032*i,4.28+.032*i,u)*(1-smooth(0,.23,v))-.163*whip,.071*s*cos(2*b-.8*i)),f)
         for pair in range(2):
             k=('Fore' if pair==0 else 'Hind')+'.'+side
-            reach=(.38*prance+.40*leap+.87*guard+.18*peek+.13*guide) if pair==0 and s<0 else 0
+            reach=(.38*prance+.56*leap+.87*guard+.18*peek+.13*guide) if pair==0 and s<0 else 0
             phase=b+pair*2.61+s*1.56
             # Let the near forearm reach past the chest rather than behind the mane.
             sweep=(.07 if s<0 else -.41) if pair==0 else .18
-            turn(k+'.Upper',rot(s*.034,sweep-.13*sin(phase)-.66*reach+.16*pull,0),f)
-            turn(k+'.Lower',rot(y=.19*sin(phase+.9)-.42*reach+.24*(pair==0)),f)
-            turn(k+'.Palm',rot(s*.2,.21+.24*cos(phase)+.4*reach-.28*pull),f)
+            swing=smooth(4.19,4.42,u)*(1-smooth(.035,.32,v))
+            row=(.21*swing-.19*load) if pair==0 and s>0 else 0
+            turns=[rot(s*.034,sweep-.13*sin(phase)-.66*reach+.16*pull-row,0),
+                   rot(y=.19*sin(phase+.9)-.42*reach+.24*(pair==0)-.21*row),
+                   rot(s*.2,.21+.24*cos(phase)+.4*reach-.28*pull)]
+            if k=='Fore.R' and grip>0:
+                turns=brace(k,shoulder,shoulder_frame,turns,grip)
+            for segment,rotation in zip(('Upper','Lower','Palm'),turns):
+                turn(k+'.'+segment,rotation,f)

@@ -78,7 +78,7 @@ async function run(){
  for(const [i,y] of [-.037,-.041,-.099].entries()){
   const border=mesh(cup,ring,flat(0x254667),0,y,0);border.scale.setScalar(i<2?3.74:2.51);border.rotation.x=PI/2
  }
- for(const [x,z,a,b] of [[.23,.004,.142,.116],[-.32,.009,.32,.173],[-.222,.063,.092,.061]]){
+ for(const [x,z,a,b] of [[.23,.004,.142,.116],[-.272,-.06,.33,.19],[0,0,.08,.068]]){
   const sm=glow(room,0,.79,1,x,-.207,z);sm.scale.set(a,b,1);sm.rotation.x=-PI/2;shadows.push(sm)
  }
  const pearl=mesh(scene,ball,lamp),halo=mesh(pearl,ring,amber),fil=mesh(pearl,ring,flat(0xb57733))
@@ -124,14 +124,16 @@ async function run(){
  const flash=glow(room,0xffb449,.78,1)
  const label=document.getElementById('guide')
  window.paint=(route,index)=>{
-  const [act,hint,[t,age,x,y,z,q,pose,pitch,yaw,bloom,miss,bx,by,fx,fy,fz],swarm,tide]=(route==='steal'?stolen:escape).frames[index]
+  const [act,hint,[t,age,x,y,z,q,pose,pitch,yaw,bloom,miss,bx,by,fx,fy,fz,ax,ay,az,tilt,turn,size3d,grip,shadeX,shadeZ,toeX,toeZ],swarm,tide]=(route==='steal'?stolen:escape).frames[index]
   const cross=act==='CROSS',st=act==='STOLEN',tea=act==='TEA',on=act==='TEASE'
   room.visible=act!=='BOAT';canal.visible=cross||!room.visible
   label.textContent=hint
-  const back=cross?smooth(age/1.15):0,reach=st?smooth(age/.42):0,recoil=tea?1-smooth(age/.55):0
-  actor.position.set(-.163+.008*(on?q:0)+.024*reach-1.47*back,.074+.036*reach+.012*recoil-.17*back,-.044+.016*(on?q:0)-.53*back)
-  actor.rotation.set(0,(-5-yaw)*D,pitch*D,'ZYX')
-  actor.scale.setScalar(.094-.024*back);mix.setTime(pose)
+  actor.position.set(ax,ay,az)
+  actor.rotation.set(0,turn*D,tilt*D,'ZYX')
+  actor.scale.setScalar(size3d);mix.setTime(pose)
+  shadows[1].position.set(shadeX,-.207,shadeZ)
+  shadows[2].position.set(toeX,-.206,toeZ)
+  shadows[2].scale.set(.001+.079*grip,.001+.068*grip,1)
   const strike=act==='POUNCE'?smooth(age/.5):st?1-smooth(age/.6):on?1-smooth(miss/.48):0
   const retreat=tea?smooth(age/.72):cross?(route==="dodge"?.17+.83*smooth(age/.6):1):bloom<50&&on?.17*smooth(bloom):0
   shadow.position.set((st?1.61*x-.405:-.41+.079*cos(t))-retreat*2.5,st?1.61*y+.148:.588-.438*strike,-.6)

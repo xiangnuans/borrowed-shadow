@@ -22,6 +22,7 @@ public class Take {
     }
     static String pose(){
         var b=r.getBeat();
+        var stance=OpeningStance.Companion.at(r);
         List<String> wings=new ArrayList<>();
         for(int i=0;i<11;i++){
             var p=WingPose.Companion.at(r,i);
@@ -32,7 +33,9 @@ public class Take {
             v.getSail(),v.getLilies(),v.getX(),v.getY(),v.getZ(),v.getHeading(),v.getSize(),v.getPearlScale(),v.getWashY()});
         return "[\""+r.getAct()+"\",\""+r.getHint()+"\","+Arrays.toString(new float[]{
             r.getTime(),r.getAge(),r.getX(),r.getY(),r.getZ(),r.getTension(),b.pose(r),b.getPitch(),b.getYaw(),
-            finite(b.getBloom()),finite(b.getSinceMiss()),b.getFromX(),b.getFromY(),b.getFollowX(),b.getFollowY(),b.getFollowZ()
+            finite(b.getBloom()),finite(b.getSinceMiss()),b.getFromX(),b.getFromY(),b.getFollowX(),b.getFollowY(),b.getFollowZ(),
+            stance.getX(),stance.getY(),stance.getZ(),stance.getPitch(),stance.getYaw(),stance.getScale(),
+            stance.getContact(),stance.getShadeX(),stance.getShadeZ(),OpeningStance.Companion.getToeX(),OpeningStance.Companion.getToeZ()
         })+","+wings+","+tide+"]";
     }
     public static void main(String[] args){

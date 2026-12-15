@@ -3,8 +3,11 @@ package com.xiangnuan.shadowtheatre
 import kotlin.math.*
 
 /** Clocks for the hand-driven opening. The rig has two takes in one skin.
- * The bridge occupies seconds 0..6 and the interactive poses start at 6.25. */
+ * The GLB retains absolute Blender timestamps, including the first frame. */
 internal class ButterflyBeat {
+    companion object {
+        const val START=151f/24f
+    }
     var sinceMiss=Float.POSITIVE_INFINITY
         private set
     var bloom=Float.POSITIVE_INFINITY
@@ -60,14 +63,14 @@ internal class ButterflyBeat {
             Act.TEASE -> when{
                 sinceMiss<1.46f -> 4.55f+sinceMiss
                 r.tension>.001f -> 3f+r.tension
-                else -> r.age%3f
+                else -> (r.age - if(sinceMiss.isFinite()) 1.46f else 0f)%3f
             }
             Act.POUNCE -> 4f+min(r.age,.54f)
             Act.STOLEN -> 6.25f+min(.75f,r.age)+r.tension
             Act.TEA -> 8f+min(1.47f,r.age)
             else -> 9.48f
         }
-        return 6.25f+t
+        return START+t
     }
 }
 

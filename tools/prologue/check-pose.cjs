@@ -17,7 +17,7 @@ async function check(path) {
   model.scale.setScalar(.094)
   const mixer = new T.AnimationMixer(scene)
   const clip = animations[0]
-  assert(clip.duration >= 378 / 24 - .0001)
+  assert(clip.duration >= 379 / 24 - .0001)
   mixer.clipAction(clip).setLoop(T.LoopOnce, 1).play().clampWhenFinished = true
   const camera = new T.PerspectiveCamera(49, 1, .025, 6)
   const x = name => scene.getObjectByName(name).getWorldPosition(new T.Vector3()).project(camera).x
@@ -30,7 +30,7 @@ async function check(path) {
     mixer.stopAllAction()
     mixer.clipAction(clip).reset().play()
     for (let frame = 151; frame <= 379; frame++) {
-      mixer.setTime((frame - 1) / 24)
+      mixer.setTime(frame / 24)
       model.updateMatrixWorld(true)
       const shoulder = Math.min(x('ForeRUpper'), x('ForeLUpper'))
       const paw = Math.max(x('HindRPalm'), x('HindLPalm'))

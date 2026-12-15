@@ -7,7 +7,7 @@ class ButterflyBeatTest {
     private fun CanalRun.advance(n:Int){
         repeat(n){
             tick(1/90f)
-            if(act<Act.BOAT)assertTrue(beat.pose(this) in 6.25f..15.75f)
+            if(act<Act.BOAT)assertTrue(beat.pose(this) in ButterflyBeat.START..(379f/24f))
         }
     }
     private fun CanalRun.feint(){
@@ -40,7 +40,7 @@ class ButterflyBeatTest {
         assertNull(WingPose.at(r,0))
         r.reset();assertFalse(r.beat.alive)
         assertNull(WingPose.at(r,0))
-        assertEquals(6.25f,r.beat.pose(r),.001f)
+        assertEquals(151f/24f,r.beat.pose(r),.001f)
     }
     @Test fun shadowCannotBeCheatedByGoingStraightToCup(){
         val r=CanalRun()

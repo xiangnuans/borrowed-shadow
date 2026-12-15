@@ -109,16 +109,13 @@ internal class CanalWorld(context:Context){
     }
     private fun perform(r:CanalRun):Boolean{
         val playback=controller()?:return false
-        if(playback.getDuration()<15.7f)return false
+        if(playback.getDuration()<ButterflyBeat.START+9.48f)return false
         playback.setTime(r.beat.pose(r))
-        val focus=if(r.act==Act.TEASE)r.tension else 0f
-        val retreat=if(r.act==Act.CROSS)smooth(r.age/1.15f) else 0f
-        val steal=if(r.act==Act.STOLEN)smooth(r.age/.42f) else 0f
-        val recoil=if(r.act==Act.TEA)1-smooth(r.age/.55f) else 0f
-        guest.at(-.163f+.008f*focus+.024f*steal-1.47f*retreat,
-            .074f+.036f*steal+.012f*recoil-.17f*retreat,
-            -.044f+.016f*focus-.53f*retreat)
-            .turn(y=-5f-r.beat.yaw,z=r.beat.pitch).size(.094f-.024f*retreat)
+        val stance=OpeningStance.at(r)
+        guest.at(stance.x,stance.y,stance.z)
+            .turn(y=stance.yaw,z=stance.pitch).size(stance.scale)
+        bodyShade.at(stance.shadeX,-.207f,stance.shadeZ)
+        pawShade.size(.001f+.079f*stance.contact,1f,.001f+.068f*stance.contact)
         return true
     }
     private fun presentDragon(elapsed:Float,r:CanalRun){
@@ -277,6 +274,8 @@ internal class CanalWorld(context:Context){
     private val moonGlow=overFlow.model(soft,candle)
     private val cupShadow=room.child()
     private val roomShadow=room.child()
+    private val bodyShade=roomShadow.model(soft,dark).at(-.272f,-.207f,-.06f).size(.33f,1f,.19f)
+    private val pawShade=roomShadow.model(soft,dark).at(OpeningStance.toeX,-.206f,OpeningStance.toeZ).size(.08f,1f,.068f)
     private val reed=flatFinish(0x1e382b)
     private val porcelainBlue=flatFinish(0x254667)
     private val portal=room.child()
@@ -390,8 +389,6 @@ internal class CanalWorld(context:Context){
             cup.model(ring,porcelainBlue).size(if(i<2)3.74f else 2.51f,.33f,if(i<2)3.74f else 2.51f).at(0f,y,0f)
         }
         cupShadow.model(soft,dark).at(.23f,-.207f,.004f).size(.142f,1f,.116f)
-        roomShadow.model(soft,dark).at(-.335f,-.207f,.009f).size(.315f,1f,.173f)
-        roomShadow.model(soft,dark).at(-.222f,-.206f,.063f).size(.092f,1f,.061f)
         part(dragon,"body")
         curtainL=backdrop(room,"studio.jpg",false,1)
         curtainR=backdrop(room,"studio.jpg",false,2)

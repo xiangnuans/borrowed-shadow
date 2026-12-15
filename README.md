@@ -2,7 +2,7 @@
 
 小龙追着你手里的夜明珠。它一抬头，绢幕上那道影子先张了嘴。
 
-这个分支的默认入口是 Android Spatial 1.6（7），使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。包名为 `com.xiangnuan.shadowtheatre`，面向 API 35、arm64-v8a。离线运行。开场的「一嚏成蝶」和回礼的「借月引鲤」仅在原生版提供。Mac 上的独立 WebGL 版本见 [palm](palm/README.md)。
+这个分支的默认入口是 Android Spatial 1.7（8），使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。包名为 `com.xiangnuan.shadowtheatre`，面向 API 35、arm64-v8a。离线运行。开场的「一嚏成蝶」和回礼的「借月引鲤」仅在原生版提供。Mac 上的独立 WebGL 版本见 [palm](palm/README.md)。
 
 ## 怎样玩
 
@@ -24,9 +24,10 @@
 
 青龙的侧头、耳尖、眉弓、眼睛、下颌、须和前爪由 Blender 骨骼驱动。玩家移动月珠时，游戏根据珠子的位置调整整体朝向。龙影仍是独立的幕上剪影。金蝶能落在珠子上，另有三只在杯口引路。金蝶由左右独立振动的翅膀和躯干组成，位置随月珠运动。
 
-- `ButterflyBeat.kt` 按游戏状态选择动作段。动画前六秒保留出桥动作，6.25 秒以后是开场分段。咬合时机和入盏条件由本地逻辑处理，镜头不移动。
+- `ButterflyBeat.kt` 按游戏状态选择动作段。动画前六秒保留出桥动作，导出的 GLB 保留 Blender 帧号，开场从第 151 帧（151/24 秒）开始。咬合时机和入盏条件由本地逻辑处理，镜头不移动。
 - `app/src/main/assets/yuxie.glb` 是原生版的单网格骨骼资产。用 Blender 4.5 后台运行 `blender -b --factory-startup -t 2 --python-exit-code 1 -P dragon/atelier.py -- prologue` 重新制作。将生成的 `evidence/spark/Yuxie-lite.glb` 复制为上述文件。可在同一输出目录中打开可编辑的 `Yuxie.blend`，从第 151 帧检查开场。
 - 在预览工具的 Node 环境运行 `node tools/prologue/check-pose.cjs`，检查导出模型第 151 至 379 帧。固定开场姿态，从正面及左右各 15°、22° 检查两只后爪的投影是否仍在肩部后方。此检查不覆盖头显上的实际遮挡。
+- `OpeningStance.kt` 让青龙追珠时绕前爪转身。用 `Take.java` 生成两条预览数据后，运行 `node tools/prologue/check-contact.cjs`，逐帧测量前爪尖在压低肩背时的滑动幅度、离开桌面的高度及最低点。
 - 在根目录运行 `python3 tools/butterfly.py` 和 `python3 tools/chime.py` 可重建金蝶、色带和落珠音效。
 
 ## 茶盏开河
@@ -54,7 +55,7 @@
 ```
 
 - 安装包路径为 `app/build/outputs/apk/debug/app-debug.apk`。这是调试签名的试玩包。
-- `CanalRun.kt` 按 90 Hz 固定步长处理夺珠、船体惯性、开花与捞月。四项开场测试覆盖时机、连续躲闪、落珠和入盏。八项场景测试覆盖六种点灯顺序、扑空、松手、茶盏深度、惊鱼、重新捏珠、鱼群活动范围和重玩。旧版测试保留。
+- `CanalRun.kt` 按 90 Hz 固定步长处理夺珠、船体惯性、开花与捞月。七项开场测试覆盖时机、连续躲闪、落珠、入盏、追珠时支撑点、蹬起回落及夺珠瞬间的接触状态。八项场景测试覆盖六种点灯顺序、扑空、松手、茶盏深度、惊鱼、重新捏珠、鱼群活动范围和重玩。旧版测试保留。
 - `CanalStage.kt` 连接空间拖动与模拟键盘。`CanalWorld.kt` 载入分件网格，驱动眼、颌、爪、船与花瓣。龙影是压扁的第二套龙网格。远景是弧面布景，水面和桌面沿水平网格延伸，适合正面与小角度侧看。背景素材与生成记录见 [art](palm/art/credits.txt)。
 - 预生成资源已随源码保存。修改造型时可在 palm 目录使用 Node 22、npm install 和 node export-spatial.cjs 重新生成网格、色带和光晕纹理。浏览器的手掌图和屏幕空间倒影没有移入头显版。
 

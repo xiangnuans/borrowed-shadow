@@ -53,7 +53,6 @@ internal class CanalWorld(context:Context){
     private val amber=flatFinish(0xffac47)
     private val blue=flatFinish(0x85bdc4)
     private val ink=flatFinish(0x25120b)
-    private val bud=textured("canal-pigment.png",0xe7a6b2)
     private val ring=MeshResource.createTorus(.036f,.0348f)
     private val sphere=MeshResource.createSphere(.018f)
     private val unit=MeshResource.createBox(Vector3(1f,1f,1f),0f)
@@ -147,14 +146,24 @@ internal class CanalWorld(context:Context){
         }
     }
 
+    private val waterTexture=TextureResource("tea-ripple.png")
     private val fishMeshes=readParts(context,"koi.dat")
     private val silk=textured("koi-silk.png")
     private val school=canal.child()
     private inner class Carp(val i:Int){
         val spine=school.child()
         val arch=spine.child()
-        val flank=arch.model(fishMeshes.getValue("brocade").first(),silk)
-        val veil=arch.model(fishMeshes.getValue("veil").first(),silk).at(-.039f,0f,0f)
+        val flank=arch.model(fishMeshes.getValue(if(i%3==1)"gold" else "brocade").first(),silk)
+        val trim=arch.model(fishMeshes.getValue("trim").first(),silk)
+        val hip=arch.child().at(-.013f,0f,0f)
+        val muscle=hip.model(fishMeshes.getValue("peduncle").first(),silk).at(.013f,0f,0f)
+        val veil=hip.model(fishMeshes.getValue("veil").first(),silk).at(-.026f,0f,0f)
+        val fins=List(2){j->
+            val side=if(j==0)-1f else 1f
+            arch.model(fishMeshes.getValue("fin").first(),silk)
+                .at(.019f,-.002f,side*.009f).size(1f,1f,side)
+        }
+        val skim=Crest(school)
         val aura=school.model(soft,candle).turn(x=90f)
         val shine=school.model(soft,candle)
         private var visible=true
@@ -162,20 +171,28 @@ internal class CanalWorld(context:Context){
             val pose=CarpFlight.at(r,i)
             if(visible!=(pose!=null)){
                 visible=pose!=null
-                spine.enabled=visible; aura.enabled=visible; shine.enabled=visible
+                spine.enabled=visible; aura.enabled=visible; shine.enabled=visible;skim.plane.enabled=visible
             }
             if(pose==null)return
-            val flick=r.time*(if(r.startled>0f)25f else 11f)+i*1.7f
-            spine.at(pose.x,pose.y,pose.z).turn(y=pose.yaw+5f*sin(flick)).size(max(.001f,pose.size))
+            val flick=r.swimPhase+i*1.7f+.53f*sin(.84f*r.time+i)
+            spine.at(pose.x,pose.y,pose.z).turn(y=pose.yaw+3.5f*sin(flick)).size(max(.001f,pose.size))
             arch.turn(x=9f*sin(flick*.48f),z=pose.pitch)
-            veil.turn(y=29f*sin(flick-.76f),z=5f*sin(flick*.8f))
+            hip.turn(y=14f*sin(flick-.94f))
+            veil.turn(y=24f*sin(flick-1.89f),z=5f*sin(flick*.8f))
+            fins.forEachIndexed{j,fin->
+                val sign=if(j==0)-1f else 1f
+                fin.turn(x=sign*(14f*sin(flick*.71f+j*.34f)-11f),y=sign*8f*cos(flick*.71f))
+            }
             aura.at(pose.x,pose.y,pose.z-.022f).size(.069f*pose.size)
+            val contact=smooth((-.107f-pose.y)/.061f)
+            skim.plane.at(pose.x,-.197f,pose.z).turn(y=pose.yaw).size(.102f,1f,.048f)
+            skim.light(contact*.72f*pose.size)
             val h=max(0f,.064f-(pose.y+.19f)*.13f)*pose.size
             shine.at(pose.x,-.193f,pose.z).turn(y=pose.yaw).size(.001f+1.58f*h,1f,.001f+h*.64f)
         }
     }
     private val fish=List(CarpFlight.COUNT){Carp(it)}
-    private val ripples=List(3){school.model(ring,if(it==1)blue else lamp)}
+    private val ripples=List(3){Crest(school)}
     private val spray=List(21){school.model(sphere,if(it%3==0)blue else lamp)}
     private val lureLight=school.model(soft,candle)
     private val pearlInk=List(23){school.model(sphere,if(it%4==0)amber else lamp)}
@@ -202,9 +219,9 @@ internal class CanalWorld(context:Context){
         lureLight.at(px,-.192f,pz).size(power*.114f,1f,power*.153f)
         ripples.forEachIndexed{i,e->
             val phase=(r.time*.79f+i/3f)%1f
-            val scale=(.46f+phase*3.03f)*power
-            e.at(px,if(phase>.91f || r.act==Act.DONE)-8f else -.191f,pz)
-                .size(scale,.64f,scale)
+            val scale=(.023f+phase*.161f)*power
+            e.plane.at(px,-.196f,pz).turn(y=i*51f+r.time*14f).size(scale,1f,scale*.93f)
+            e.light(if(r.act==Act.DONE)0f else power*(1-phase)*.86f,i!=1)
         }
         spray.forEachIndexed{i,e->
             val t=r.leapTime-(i%7)*.175f
@@ -292,55 +309,101 @@ internal class CanalWorld(context:Context){
     private val roomShadow=room.child()
     private val bodyShade=roomShadow.model(soft,dark).at(-.272f,-.207f,-.06f).size(.33f,1f,.19f)
     private val pawShade=roomShadow.model(soft,dark).at(OpeningStance.toeX,-.206f,OpeningStance.toeZ).size(.08f,1f,.068f)
-    private val reed=flatFinish(0x1e382b)
     private val porcelainBlue=flatFinish(0x254667)
     private val portal=room.child()
-    private val reflection=canal.model(ring,lamp)
+    private val reflection=Crest(canal)
     private val iris=shadow.model(sphere,amber).at(.074f,.016f,.096f).size(.67f,.22f,.74f)
     private val tail=part(shadow,"body",ink).turn(z=-27f)
     private val boat=part(canal,"boat")
     private val keel=canal.model(soft,dark)
-    private val wakes=List(4){canal.model(ring,blue)}
     private val target=canal.model(ring,lamp).turn(x=90f)
     private val skyLamps=List(30){i->
         canal.model(fishMeshes.getValue("sky").first(),silk).size(.87f+(i%5)*.085f)
     }
+    private val lake=backdrop(canal,"canal.jpg",true)
+    private fun waterMaterial(wave:Boolean)=UnlitMaterial.create(BlendingMode.TRANSPARENT).apply{
+        setCullingMode(MaterialCullingMode.NONE)
+        setApplyToneMapping(false)
+        if(wave)setBaseColorTexture(waterTexture)
+    }
+    private inner class Crest(parent:Entity,key:String?=null){
+        val material=waterMaterial(key==null)
+        val plane=parent.model(if(key==null)soft else fishMeshes.getValue(key).first(),material)
+        fun light(alpha:Float,warm:Boolean=false){
+            val a=alpha.coerceIn(0f,1f)
+            material.setBaseColor(if(warm)Color4(1f,.56f,.18f,a)else Color4(.54f,.88f,.95f,a))
+        }
+    }
+    private val moonlight=List(3){Crest(lake,"silver")}
+    private val wakes=List(2){Crest(canal,"wake")}
+    private fun surface(r:CanalRun){
+        val t=r.time
+        moonlight.forEachIndexed{i,g->
+            val phase=t*(1.7f+i*.24f)+i*2.1f
+            val s=.95f+.053f*sin(phase*.63f)
+            g.plane.at(.024f*sin(phase*.69f),-.2004f+i*.00022f,.028f*cos(phase*.8f))
+                .size(s,1f,1.04f+.044f*cos(phase))
+            g.light(.063f+.050f*sin(phase))
+        }
+        if(r.act<Act.BOAT)return
+        val wake=RiverMotion.wake(r.speedX,r.speedZ)
+        wakes.forEachIndexed{i,g->
+            val phase=(t*1.82f+i*.5f)%1f
+            g.plane.at(r.boatX,-.198f,r.boatZ).turn(y=r.facing*57.29578f)
+                .size(.69f+.62f*phase,1f,.76f+phase*.86f)
+            g.light(wake*.62f*sin(phase*PI.toFloat()))
+        }
+    }
+
     private inner class Flower{
         val base=canal.child()
-        val leaves=part(base,"leaf",reed)
-        val petals=List(16){i->
-            val socket=base.child().turn(y=i*45f+if(i>=8)22.5f else 0f)
-            socket.model(parts.getValue("petal").first(),bud).size(if(i<8).89f else .66f)
+        val shade=base.model(soft,dark).at(0f,-.001f,0f).size(.096f,1f,.083f)
+        val pads=List(3){base.model(fishMeshes.getValue("pad").first(),silk)}
+        val head=base.child()
+        val petals=List(21){i->
+            val layer=i/7
+            val socket=head.child().turn(y=i*360f/7+layer*26f)
+            socket.model(fishMeshes.getValue("lotus$layer").first(),silk).size(.97f+.055f*sin(7f*i))
         }
-        val seed=base.model(sphere,lamp)
-        val glow=base.model(soft,candle).turn(x=90f).at(0f,.03f,.009f)
-        val reflected=base.model(soft,candle).at(0f,-.004f,.045f)
-        val wave=base.model(ring,lamp)
-        var bright=false
+        val calyx=head.model(fishMeshes.getValue("calyx").first(),silk)
+        val pollen=head.model(fishMeshes.getValue("pollen").first(),silk)
+        val seed=head.model(sphere,lamp)
+        val glow=head.model(soft,candle).turn(x=90f).at(0f,.033f,.016f)
+        val reflected=base.model(soft,candle).at(0f,.0006f,.05f)
+        val glints=Crest(base,"lanternglint")
+        val wave=Crest(base)
         fun draw(run:CanalRun,i:Int){
             val place=CanalRun.pools[i]
             val since=run.time-run.litAt[i]
             val lit=run.litAt[i]>=0
-            val k=if(lit)smooth(since/.72f)else 0f
-            val vx=place.x-run.boatX;val vz=place.z-run.boatZ
-            val dist=hypot(vx,vz)
+            val k=if(lit)smooth(since/.94f)else 0f
+            val dist=hypot(place.x-run.boatX,place.z-run.boatZ)
             val approach=smooth(1f-dist/.245f)
-            val drift=.061f*smooth(1f-dist/.112f)
-            val breath=.5f+.5f*sin(run.time*3.2f+i*2.1f)
-            val spark=(1f-k)*(.013f+.009f*breath+.029f*approach)
-            val spread=if(lit) smooth(since/.95f) else 0f
-            val radius=if(lit) .85f+3.15f*spread else .76f+.24f*breath+.40f*approach
-            wave.at(0f,if(spread>=1f)-8f else -.002f-.006f*spread,0f)
-                .size(radius,.45f,radius)
-            base.at(place.x+drift*(if(i==0)-1 else 1),-.19f+.003f*sin(run.time*2.7f+i),place.z+drift*.41f)
-            if(lit!=bright){
-                bright=lit
-                petals.forEach{e->e.components.set(ModelComponent(parts.getValue("petal").first(),if(lit)enamel else bud))}
+            val drift=RiverMotion.drift(dist,k,i==1)
+            val t=run.time+i*2.1f
+            val breath=.5f+.5f*sin(t*2.7f)
+            val spark=(1f-k)*(.017f+.008f*breath+.031f*approach)
+            val spread=if(lit)smooth(since/1.33f) else 0f
+            val radius=if(lit).064f+.154f*spread else .062f+.009f*breath+.012f*approach
+            wave.plane.at(0f,.0014f,0f).turn(y=13*t).size(radius,1f,radius*.96f)
+            wave.light(if(lit).88f*(1f-spread) else .17f+.35f*approach,lit)
+            base.at(place.x+drift*(if(i==0)-1 else 1),-.197f,place.z+drift*(.68f-.42f*k))
+            head.at(0f,.004f+.002f*sin(2.4f*t),0f).turn(3f*sin(t*2f),i*74f,2f*cos(1.7f*t)+5f*approach)
+            pads.forEachIndexed{j,p->
+                val a=j*2.28f+i*1.7f+.046f*sin(t+j)
+                val d=if(j==0).014f else .060f
+                p.at(d*cos(a),.0004f*j+.0006f*cos(t*2f+j),d*sin(a))
+                    .turn(y=-a*57.29578f+33f).size(1.15f-j*.20f)
             }
-            glow.size(spark+k*(.074f+.005f*sin(run.time*7+i)))
-            reflected.size(spark+.053f*k,1f,2f*spark+(.15f+.02f*cos(run.time*4+i))*k)
-            seed.at(0f,.027f+spark*.45f,0f).size(.12f+.45f*k,.22f+.77f*k,.12f+.45f*k)
-            petals.forEachIndexed{j,p->p.turn(z=42f-(if(j<8)54f else 30f)*k+1.8f*sin(run.time*2+j))}
+            glow.size(spark+k*(.089f+.007f*sin(t*5)))
+            reflected.size(spark+.055f*k,1f,2f*spark+(.15f+.02f*cos(t*4))*k)
+            glints.plane.at(.005f*sin(t*2),.002f,.009f).size(.81f+.11f*cos(3*t),1f,.92f+.12f*sin(4*t))
+            glints.light((.16f+.55f*k)*(.84f+.16f*cos(6*t)),true)
+            seed.at(0f,.019f+.014f*k,0f).size(.16f+.35f*k,.23f+.52f*k,.16f+.35f*k)
+            petals.forEachIndexed{j,p->
+                val angle=RiverMotion.petalAngle(j,if(lit)since else -1f,approach)
+                p.turn(z=angle+1.7f*sin(t*1.8f+j))
+            }
         }
     }
     private val flowers=List(3){Flower()}
@@ -359,7 +422,7 @@ internal class CanalWorld(context:Context){
     private val curtainL:Entity
     private val curtainR:Entity
     private val desk:Entity
-    private val lake:Entity
+
     private fun backdrop(parent:Entity,file:String,river:Boolean,section:Int=0):Entity{
         // Bend the rear cloth around the gaze. At the canal bank turn the UV grid
         // toward the viewer, giving the skiff a real horizontal water surface.
@@ -417,7 +480,6 @@ internal class CanalWorld(context:Context){
         curtainL=backdrop(room,"studio.jpg",false,1)
         curtainR=backdrop(room,"studio.jpg",false,2)
         desk=backdrop(room,"studio.jpg",false,3)
-        lake=backdrop(canal,"canal.jpg",true)
         pearl.setName("canal-pearl")
         pearl.components.set(CollisionComponent(collisionShape=listOf(ShapeResource.createSphere(.043f)),physicsMaterial=PhysicsMaterialResource()))
         pearl.components.set(InteractableComponent())
@@ -443,9 +505,9 @@ internal class CanalWorld(context:Context){
             if(r.act==Act.BOAT)presentDragon(-1f,r)
             if(crossing || r.act==Act.BOAT){
                 keel.at(0f,-8f,0f)
-                wakes.forEach{it.at(0f,-8f,0f)}
+                wakes.forEach{it.light(0f)}
                 target.at(0f,-8f,0f)
-                reflection.at(0f,-8f,0f)
+                reflection.light(0f)
                 skyLamps.forEach{it.at(0f,-8f,0f)}
                 flowers.forEach{it.base.size(if(crossing).001f else 1f)}
                 if(!crossing)lake.at(0f,0f,0f)
@@ -457,6 +519,7 @@ internal class CanalWorld(context:Context){
             room.at(0f,if(afloat)-10f else 0f,0f)
             canal.at(0f,if(afloat || crossing)0f else -10f,0f)
         }
+        if(afloat || crossing)surface(r)
         val flying=r.act==Act.RETURN
         val py=if(r.act==Act.MOON)-.158f+(r.y+.158f)*1.50f else r.y
         if(flying){
@@ -557,12 +620,9 @@ internal class CanalWorld(context:Context){
             boat.at(r.boatX,-.188f+.002f*sin(t*2.7f),r.boatZ).size(.59f).turn(2f*sin(t*3),bow,1.5f*sin(t*2))
             keel.at(r.boatX,-.199f,r.boatZ).turn(y=bow).size(.155f,1f,.067f)
             flowers.forEachIndexed{i,f->f.draw(r,i)}
-            wakes.forEachIndexed{i,e->
-                val k=(t*.62f+i*.25f)%1
-                e.at(r.boatX-r.speedX*k*.49f,-.196f,r.boatZ-r.speedZ*k*.49f).size(.51f+2.02f*k,1f,.42f+k)
-            }
             target.at(.011f,if(r.act==Act.MOON).427f else -9f,.03f).size(1.23f+.11f*sin(5*t))
-            reflection.at(0f,if(r.act==Act.MOON)-.19f else -9f,.03f).size(1.53f+.34f*sin(4*t))
+            reflection.plane.at(0f,-.195f,.03f).size(.076f+.017f*sin(4*t))
+            reflection.light(if(r.act==Act.MOON).83f else 0f,true)
             dragon.at(0f,-8f,0f)
             val elapsed=if(r.act>=Act.RETURN)r.flightTime else -1f
             if(elapsed>=0f)presentDragon(elapsed,r)

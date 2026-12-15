@@ -6,18 +6,31 @@ import zlib
 
 out=Path(__file__).resolve().parents[1]/'app/src/main/assets'
 # red lacquer, vermilion, silk, bronze, gold thread, pupil, glint, indigo, amber
-palette=['a51e19','eb4420','ffe4b5','a95a21','ffc351','1d1014','fffada','284649','ff8c28']
+palette=['a51e19','eb4420','ffe4b5','a95a21','ffc351','1d1014','fffada','284649','ff8c28','ff98ac','ffd0c7','fff2da','41877b']
 def chunk(name,data):
     return pack('>I',len(data))+name+data+pack('>I',zlib.crc32(name+data))
 pixels=bytearray()
+ramps={
+    'ff98ac':['502337','aa394e','ec7581','ffbdaa','ff7899'],
+    'ffd0c7':['803347','db6257','ffbd98','ffdfc8','ff92ab'],
+    'fff2da':['923535','fb8949','ffe69c','fff7d9','ffbfab'],
+    '41877b':['06171d','0d3535','1a554a','447765','a4ab73']
+}
 for hexcode in reversed(palette):
     rgb=bytes.fromhex(hexcode)
-    for _ in range(4):
+    for _ in range(32):
         pixels.append(0)
         for i in range(256):
             v=i/192
+            if hexcode in ramps:
+                colors=ramps[hexcode]
+                t=min(3.999,v*4)
+                a=int(t)
+                pixels.extend(round(x+(y-x)*(t-a)) for x,y in zip(
+                    bytes.fromhex(colors[a]),bytes.fromhex(colors[a+1])))
+                continue
             pixels.extend(min(255,round(c*(.26+.83*v)+max(v-1,0)*240)) for c in rgb)
-(out/'koi-silk.png').write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',pack('>IIBBBBB',256,len(palette)*4,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(pixels,9))+chunk(b'IEND',b''))
+(out/'koi-silk.png').write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',pack('>IIBBBBB',256,len(palette)*32,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(pixels,9))+chunk(b'IEND',b''))
 shapes=[]
 def start(name):
     global pts,idx
@@ -41,7 +54,7 @@ def bead(pos,r,c):
 def surface(u,a):
     r=(m.sin(m.pi*u)**.49)*(1.26-.78*u)+2.7*u**9/16
     return 44-83*u,16*r*m.cos(a)+3*m.sin(m.pi*u),12*r*m.sin(a)
-start('brocade')
+
 def body(u,v):
     a=m.tau*v
     x,y,z=surface(u,a)
@@ -52,38 +65,63 @@ def body(u,v):
     if u<.2:c=1 if n>.28 else 2
     h=.58+.41*n+.29*abs(m.sin(a))+.35*max(0,m.cos(a-.72))**14
     return x,y,z,c,h
-grid(52,36,body)
+# Split colour seams so adjacent pigment bands never interpolate through the
+# entire palette. The rear third pivots inside an overlapping muscle sleeve.
+def coat(lo,hi,cols,variant=0):
+    for i in range(cols):
+        def at(t):
+            return lo+(hi-lo)*(i+t)/cols
+        for j in range(28):
+            c=body(at(.5),(j+.5)/28)[3]
+            if variant and c in (0,1,7):
+                c=4 if c==1 else (3 if c==0 else 2)
+            def patch(u,v):
+                x,y,z,_,h=body(at(u),(j+v)/28)
+                return x,y,z,c,h
+            grid(1,1,patch)
+start('brocade')
+coat(0,.72,33)
+start('gold')
+coat(0,.72,33,1)
+start('peduncle')
+coat(.66,1,14)
+start('trim')
 # Slightly raised gilt arcs follow the flank on both sides.
 for s in [-1,1]:
     for row in range(5):
-        for col in range(9):
+        for col in range(6):
             u0=.27+col*.068+.034*(row%2)
             def scale(u,v):
                 a=s*(.40+row*.34+.35*u)
                 x,y,z=surface(u0+.028*m.sin(m.pi*u)+v*.005,a)
-                return x,y+.32*m.cos(a),z+.32*m.sin(a),4,.84+.34*m.sin(m.pi*u)
+                return x,y+.32*m.cos(a),z+.32*m.sin(a),4,.60+.24*m.sin(m.pi*u)
             grid(5,1,scale)
     for offset,c,r in [(0,3,3.65),(1,4,3.05),(2,5,2.38)]:
         bead((32.7,4,8.6*s+offset*s),(r,r,2),c)
     bead((33.4,4.95,12.46*s),(.78,.78,.57),6)
     # Ventral and pectoral silk fins.
-    for k in [0,1]:
+    for k in [1]:
         def wing(u,v):
             w=(.5-v)*m.sin(m.pi*u)**.65
             return (21-30*k-33*u+10*w,-3-11*u+w*20-4*k+3*m.sin(5*u),
                     s*(9+16*u+5*w))
         def side(u,v):
             x,y,z=wing(u,v)
-            return x,y,z,4 if v in (0,1) else 1,.45+.56*v+.22*m.cos(34*v)
+            return x,y,z,1,.45+.56*v+.22*m.cos(34*v)
         grid(12,10,side)
     def barb(u,v):
         return 42-15*u, -2-9*m.sin(2.35*u)+v*.7*(1-u),s*(3+9*u),4,.89
     grid(12,1,barb)
 bead((43.1,-.9,0),(1.55,1.65,3.9),8)
 def crest(u,v):
-    x,y,z=surface(.21+.65*u,0)
-    return x-13*v,y-1+v*(3+10*m.sin(u*m.pi)**.7),z+2*v*m.sin(5*u),4 if v==1 else 1,.67+.19*m.cos(60*u)+v*.25
+    x,y,z=surface(.21+.45*u,0)
+    return x-13*v,y-1+v*(3+10*m.sin(u*m.pi)**.7),z+2*v*m.sin(5*u),1,.67+.19*m.cos(60*u)+v*.25
 grid(30,5,crest)
+start('fin')
+def fin(u,v):
+    w=(v-.5)*m.sin(u*m.pi)**.75
+    return -30*u+5*w,-12*u+13*w+3*m.sin(6*u),17*u+10*w,4,.37+.42*v+.23*m.cos(v*40)
+grid(12,12,fin)
 start('veil')
 for s in [-1,1]:
     def tail(u,v):
@@ -92,8 +130,8 @@ for s in [-1,1]:
         x=-u*(40+19*v)+5*w
         y=s*(1.3+u*(4+17*v)+5*f+4*v*f)
         z=3*m.sin(6*u)*u+3.6*w
-        c=4 if v in (0,1) else (2 if u>.78 or v<.12 else 1)
-        return x,y,z,c,.74+.23*m.sin(42*v)+.23*m.cos(5*u)
+        c=1
+        return x,y,z,c,.57+.49*u+.20*m.sin(51*v)+.12*m.cos(7*u)
     grid(18,16,tail)
 bead((0,0,0),(4,3.2,2.6),4)
 # A ribbed paper envelope lit from within, with bronze rims and a hanging knot.
@@ -110,6 +148,73 @@ lathe([(9,-16,.92),(0,-15,1.31)],2)
 for s in (-1,1):
     lathe([(9.6,17*s,.57),(10,15*s,1.21),(12,14*s,.87)],4)
 lathe([(1,-16,.71),(1,-20,1.0),(3,-22,.98),(1,-24,.72),(2,-32,.72)],1)
+# Use a complete gradient per petal or leaf. The transverse coordinate follows
+# the veins so the rim catches light even when the flower folds inwards.
+for layer in range(3):
+    start('lotus'+str(layer))
+    def petal(u,v):
+        s=2*v-1
+        f=m.sin(m.pi*u)**.68
+        width=(2*(1-u)+f*(19-layer*2))*(1-.25*u)
+        along=4+(64-9*layer)*u
+        curl=8*f*s*s+12*u*u-6*f+1.8*f*m.cos(v*18)*s*s
+        light=.15+.74*u+.08*f*m.cos(s*23)+.045*f*m.cos(s*51)-.12*s*s*f
+        return along, curl, width*s+3*u*u, 9+layer, light
+    grid(15,14,petal)
+start('pad')
+def pad(u,v):
+    a=.11+v*(m.tau-.22)
+    r=u*(47+2*m.sin(a*6)+1.5*m.cos(a*11))
+    rib=max(0,m.cos(a*13+u*.53))**6
+    return (r*m.cos(a),u*u*(4+2*m.cos(a*4)+1.2*m.sin(a*9))+.55*rib*u,
+            r*m.sin(a)*.87,12,.24+.26*u+.069*rib+.083*m.cos(a*3)+.081*u**18)
+grid(9,96,pad)
+for a,r in [(.45,28),(3.3,19),(3.53,22)]:
+    bead((r*m.cos(a),2.5,r*m.sin(a)*.87),(1.3,1,1.3),6)
+start('calyx')
+for j in range(7):
+    def sepal(u,v):
+        a=(j+.43*(2*v-1))*m.tau/7
+        r=2+u*25-4*u*(2*v-1)**2
+        return r*m.cos(a), -6+16*u*u+4*m.sin(m.pi*u)*(2*v-1)**2, r*m.sin(a),12,.32+.38*u
+    grid(8,6,sepal)
+start('pollen')
+bead((0,13,0),(9,6,9),4)
+for j in range(27):
+    a=j*2.39996
+    h=19+2*m.sin(j*13)
+    def stem(u,v):
+        r=8+u*(6+2*m.sin(j))
+        return r*m.cos(a)+v,5+u*h,r*m.sin(a)+.6*v,4,.55+.56*u
+    grid(2,1,stem)
+    r=14+2*m.sin(j)
+    def tip(u,v):
+        return r*m.cos(a)+m.sin(u*m.tau)*1.2,4+h+v*2.7,r*m.sin(a)+m.cos(u*m.tau)*1.2,6,.67+.57*v
+    grid(5,1,tip)
+# Thin, irregular, tapered facets catch the moon or a lantern reflection.
+import random
+rng=random.Random(435)
+for name,count in [('silver',210),('lanternglint',37),('wake',26)]:
+    start(name)
+    for j in range(count):
+        if name=='wake':
+            side=1 if j%2 else -1
+            x=-rng.uniform(18,136)
+            z=side*(11-.34*x+rng.uniform(-5,5))
+            length=rng.uniform(4,19)
+            width=rng.uniform(.6,2.4)
+        else:
+            spread=43 if name=='lanternglint' else 640
+            z=rng.uniform(0,159) if name=='lanternglint' else rng.uniform(-500,480)
+            x=rng.uniform(-1,1)*spread
+            length=rng.uniform(2,10 if name=='lanternglint' else 24)
+            width=rng.uniform(.6,3.4)
+        def facet(u,v):
+            q=(u-.5)*length*2
+            return (x+q,0,z+q*(-.34*side if name=='wake' else .035)+
+                    m.sin(m.pi*u)*width*(v*2-1+.4*m.cos(j)),6,1)
+        grid(3,1,facet)
+
 with (out/'koi.dat').open('wb') as stream:
     stream.write(pack('>II',0x4a4e3031,len(shapes)))
     for name,vertices,faces in shapes:

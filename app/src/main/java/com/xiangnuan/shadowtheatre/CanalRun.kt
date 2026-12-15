@@ -40,6 +40,8 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         private set
     var flightTime=0f
         private set
+    var swimPhase=0f
+        private set
     var leapTime=0f
         private set
     var leapX=0f
@@ -73,6 +75,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         beat=ButterflyBeat()
         escapeFrom=null; shoalX=0f; shoalY=0f; shoalZ=0f
         dipped=false; bite=false; ripples=0; startled=0f
+        swimPhase=0f
         flightTime=0f; leapTime=0f; gaze=0f; facingPearl=0f; angle=0f
         time=0f;misses=0;litAt.fill(-1f);lit=0
         boatX=0f;boatZ=.06f;speedX=0f;speedZ=0f;facing=0f
@@ -144,6 +147,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             shoalZ+=(z-shoalZ)*follow
         }
         if(act>=Act.LURE){
+            swimPhase=RiverMotion.swimPhase(dt,startled,swimPhase)
             // Let the head lead, then let the long neck follow the pearl.
             gaze+=((y-.11f).coerceIn(-.24f,.11f)-gaze)*follow
             facingPearl+=((.16f-x).coerceIn(-.12f,.37f)-facingPearl)*follow

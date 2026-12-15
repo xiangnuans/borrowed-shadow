@@ -134,6 +134,22 @@ class CanalRunTest {
         assertNull(CarpFlight.at(r,0))
         assertEquals(0f,r.flightTime,0f)
     }
+    @Test fun eachFishSkimsWaterWithoutFallingThroughIt(){
+        val r=CanalRun();r.summon()
+        r.aim(0f,-.14f,.05f);r.waitSteps(110)
+        r.aim(.05f,.15f,.12f);r.waitSteps(430)
+        val wet=BooleanArray(CarpFlight.COUNT)
+        repeat(540){
+            r.waitSteps(1)
+            for(i in wet.indices){
+                val f=checkNotNull(CarpFlight.at(r,i))
+                if(f.y<-.158f)wet[i]=true
+                if(i!=0 && i!=3)assertTrue(f.y<0f)
+                assertTrue(f.y>-.20f)
+            }
+        }
+        assertTrue(wet.all{it})
+    }
     @Test fun fishStayFiniteAtTheEdgesAndFollowThePearl(){
         val r=CanalRun();r.summon()
         r.aim(.28f,-.14f,.15f);r.waitSteps(108)

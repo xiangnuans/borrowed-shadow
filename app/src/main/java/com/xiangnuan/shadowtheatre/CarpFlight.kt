@@ -11,13 +11,26 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
         private fun ease(t:Float)=t.coerceIn(0f,1f).let{it*it*(3f-2f*it)}
         private data class Point(val x:Float,val y:Float,val z:Float)
         private fun orbit(r:CanalRun,i:Int,t:Float):Point {
-            val a=1.32f*t-i*(2f*PI.toFloat()/COUNT)-.74f
-            val radius=.325f+.022f*sin(i*2f)
+            // Offset the surges, then let each fish skim the water at the
+            // bottom of its arc. Keep the first leap continuous when the hand moves.
+            val cycle=1.22f*t-i*(2f*PI.toFloat()/COUNT)-.74f
+            val a=cycle+.12f*sin(2*cycle+.43f*i)+.048f*sin(t*2.7f+i)
+            val radius=.309f+.026f*sin(i*2f)+.018f*sin(1.47f*t+i)
+            val skim=max(0f,-sin(a)).pow(8)*ease((t-2.45f)/1.6f)
             val x=radius*cos(a)+.48f*r.shoalX
-            val y=.069f+.49f*r.shoalY+.179f*sin(a)+.034f*sin(2*a)
-            val z=-.014f+.44f*r.shoalZ+.188f*sin(a+.62f)
+            val air=.069f+.49f*r.shoalY+.179f*sin(a)+.034f*sin(2*a)
+            // After the first flourish, five fish return to the canal. Only
+            // the two leaders keep a long arc. The hand can lift all seven.
+            val settle=ease((t-2.58f)/1.74f)
+            val crestHeight=(.11f+.022f*cos(i*2.6f))*max(0f,sin(a+.9f)).pow(3)
+            val skimHeight=-.164f+.009f*sin(3f*a)+crestHeight
+            val cruise=if(i==0 || i==3)min(.196f,air) else skimHeight
+            val level=air+(cruise-air)*settle
+            val y=level+(-.172f-level)*skim
+            val z=-.014f+.44f*r.shoalZ+.188f*sin(a+.62f)+.021f*sin(2*a+i)
+            val u=t-i*.201f
             // Leave room between the fish even at a pause or a sharp turn.
-            if(r.act==Act.DONE && r.trace.strength>.001f){
+            if(r.act==Act.DONE && u>=1.48f && r.trace.strength>.001f){
                 val lag=8+i*14
                 val p=r.trace.behind(lag)
                 val next=r.trace.behind(lag-2)
@@ -28,7 +41,6 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
                 val tz=p.z+(next.z-p.z)*advance+.049f*sin(a+.62f)
                 return Point(x+(tx-x)*weight,y+(ty-y)*weight,z+(tz-z)*weight)
             }
-            val u=t-i*.201f
             val k=ease(u/1.48f)
             // Stagger the fish. The first one launches from the pearl,
             // the others break the water where the player dipped it.

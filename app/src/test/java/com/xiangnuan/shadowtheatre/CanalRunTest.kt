@@ -134,6 +134,49 @@ class CanalRunTest {
         assertNull(CarpFlight.at(r,0))
         assertEquals(0f,r.flightTime,0f)
     }
+    @Test fun liftedPearlResettlesAndCanStillDrawAtAllDepths(){
+        for(z in listOf(-.06f,.075f,.15f)){
+            val r=CanalRun();r.summon()
+            r.aim(-.04f,-.14f,z);r.waitSteps(110)
+            r.aim(-.04f,.132f,z)
+            assertEquals(Act.LEAP,r.act)
+            assertTrue(r.leapY>=PondOptics.CATCH)
+            val start=r.y
+            var old=start
+            repeat(225){
+                r.waitSteps(1)
+                assertTrue(r.y<=old+.00001f && old-r.y<.003f)
+                old=r.y
+            }
+            assertEquals(Act.DONE,r.act)
+            assertEquals(PondOptics.REST,r.y,.0001f)
+            assertEquals(r.y,r.trace.behind(0).y,.0001f)
+            assertEquals(0f,r.trace.strength,.0001f)
+            r.aim(0f,.29f,z)
+            assertTrue(r.y/(PondOptics.EYE_Z-r.z)<=.1351f)
+            r.waitSteps(40)
+            assertTrue(r.trace.strength>.7f)
+            r.reset()
+            assertEquals(0f,r.leapY,0f)
+        }
+    }
+    @Test fun shoalLeavesRoomForDragonAndMoonAtTheCrest(){
+        val r=CanalRun();r.summon()
+        r.aim(0f,-.14f,.075f);r.waitSteps(110)
+        r.aim(0f,.15f,.075f)
+        var highJump=false
+        repeat(540){
+            r.waitSteps(1)
+            for(i in 0 until CarpFlight.COUNT){
+                val f=CarpFlight.at(r,i)?:continue
+                val d=PondOptics.EYE_Z-f.z
+                assertTrue(f.y/d<=.304f)
+                if(f.x/d<.085f)assertTrue(f.y/d<=.127f)
+                if(i==0 && f.y/d>.23f)highJump=true
+            }
+        }
+        assertTrue(highJump)
+    }
     @Test fun eachFishSkimsWaterWithoutFallingThroughIt(){
         val r=CanalRun();r.summon()
         r.aim(0f,-.14f,.05f);r.waitSteps(110)

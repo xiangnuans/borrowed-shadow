@@ -44,6 +44,8 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         private set
     var leapTime=0f
         private set
+    var leapY=0f
+        private set
     var leapX=0f
         private set
     var leapZ=0f
@@ -76,7 +78,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         escapeFrom=null; shoalX=0f; shoalY=0f; shoalZ=0f
         dipped=false; bite=false; ripples=0; startled=0f
         swimPhase=0f
-        flightTime=0f; leapTime=0f; gaze=0f; facingPearl=0f; angle=0f
+        flightTime=0f; leapTime=0f; leapY=0f; gaze=0f; facingPearl=0f; angle=0f
         time=0f;misses=0;litAt.fill(-1f);lit=0
         boatX=0f;boatZ=.06f;speedX=0f;speedZ=0f;facing=0f
         setPearl(.10f,0f,0f); enter(Act.TEASE,Cue.Retry)
@@ -110,8 +112,9 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             Act.LURE, Act.DONE -> {
                 if(act==Act.LURE && dipped && !bite && y+dy>-.065f)
                     escapeFrom=CarpFlight.at(this,0)
-                setPearl((x+dx).coerceIn(-.28f,.28f),(y+dy).coerceIn(-.148f,.235f),
-                    (z+dz).coerceIn(-.06f,.15f))
+                val depth=(z+dz).coerceIn(-.06f,.15f)
+                setPearl((x+dx).coerceIn(-.28f,.28f),
+                    (y+dy).coerceIn(-.148f,PondOptics.liftLimit(depth)),depth)
                 if(act==Act.LURE){
                     if(!dipped && y<=-.115f){
                         dipped=true
@@ -124,8 +127,8 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
                         ripples++
                         cue(Cue.Bank)
                     }
-                    if(bite && y>=.097f){
-                        leapX=x; leapZ=z
+                    if(bite && y>=PondOptics.CATCH){
+                        leapX=x; leapY=y; leapZ=z
                         shoalX=x; shoalY=y; shoalZ=z
                         enter(Act.LEAP,Cue.Harbour)
                     }
@@ -140,6 +143,10 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         val follow=1f-exp(-dt*7f)
         if(act>=Act.RETURN)flightTime+=dt
         if(act>=Act.LEAP)leapTime+=dt
+        if(act==Act.LEAP){
+            y=PondOptics.rebound(leapY,leapTime)
+            shoalY=y
+        }
         if(act==Act.DONE){
             trace.step(x,y,z,dt)
             shoalX+=(x-shoalX)*follow

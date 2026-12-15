@@ -55,56 +55,35 @@ def surface(u,a):
     r=(m.sin(m.pi*u)**.49)*(1.26-.78*u)+2.7*u**9/16
     return 44-83*u,16*r*m.cos(a)+3*m.sin(m.pi*u),12*r*m.sin(a)
 
-def body(u,v):
-    a=m.tau*v
-    x,y,z=surface(u,a)
-    n=m.cos(a)
-    patch=m.sin(15*u+1.7*m.sin(3*a))+.45*m.cos(33*u+a)
-    c=2 if n<-.52 or patch<-.25 else (0 if patch<.13 else 1)
-    if .43<u<.66 and patch>.74 and n>.07:c=7
-    if u<.2:c=1 if n>.28 else 2
-    h=.58+.41*n+.29*abs(m.sin(a))+.35*max(0,m.cos(a-.72))**14
-    return x,y,z,c,h
-# Split colour seams so adjacent pigment bands never interpolate through the
-# entire palette. The rear third pivots inside an overlapping muscle sleeve.
-def coat(lo,hi,cols,variant=0):
-    for i in range(cols):
-        def at(t):
-            return lo+(hi-lo)*(i+t)/cols
-        for j in range(28):
-            c=body(at(.5),(j+.5)/28)[3]
-            if variant and c in (0,1,7):
-                c=4 if c==1 else (3 if c==0 else 2)
-            def patch(u,v):
-                x,y,z,_,h=body(at(u),(j+v)/28)
-                return x,y,z,c,h
-            grid(1,1,patch)
+# The continuous UVs wrap from the dorsal seam round the belly. The two
+# shoulder pigments share one mesh and meet the peduncle in an overlap.
+def skin(nx,ny,fn):
+    start_at=len(pts)
+    for i in range(nx+1):
+        for j in range(ny+1):
+            u,v=i/nx,j/ny
+            pts.append(fn(u,v))
+            if i<nx and j<ny:
+                k=start_at+i*(ny+1)+j
+                idx.extend([k,k+ny+1,k+1,k+1,k+ny+1,k+ny+2])
+
+def coat(u,v):
+    return *surface(u,m.tau*v),u,v
 start('brocade')
-coat(0,.72,33)
-start('gold')
-coat(0,.72,33,1)
+skin(39,36,lambda u,v:coat(.724*u,v))
 start('peduncle')
-coat(.66,1,14)
+skin(17,36,lambda u,v:coat(.658+.342*u,v))
 start('trim')
-# Slightly raised gilt arcs follow the flank on both sides.
 for s in [-1,1]:
-    for row in range(5):
-        for col in range(6):
-            u0=.27+col*.068+.034*(row%2)
-            def scale(u,v):
-                a=s*(.40+row*.34+.35*u)
-                x,y,z=surface(u0+.028*m.sin(m.pi*u)+v*.005,a)
-                return x,y+.32*m.cos(a),z+.32*m.sin(a),4,.60+.24*m.sin(m.pi*u)
-            grid(5,1,scale)
     for offset,c,r in [(0,3,3.65),(1,4,3.05),(2,5,2.38)]:
         bead((32.7,4,8.6*s+offset*s),(r,r,2),c)
     bead((33.4,4.95,12.46*s),(.78,.78,.57),6)
-    # Ventral and pectoral silk fins.
+    # Short paired pelvic fins, growing from the belly.
     for k in [1]:
         def wing(u,v):
             w=(.5-v)*m.sin(m.pi*u)**.65
-            return (21-30*k-33*u+10*w,-3-11*u+w*20-4*k+3*m.sin(5*u),
-                    s*(9+16*u+5*w))
+            return (21-30*k-33*u+10*w,-5-8*u+w*13-4*k+3*m.sin(5*u),
+                    s*(4+12*u+4*w))
         def side(u,v):
             x,y,z=wing(u,v)
             return x,y,z,1,.45+.56*v+.22*m.cos(34*v)
@@ -120,20 +99,18 @@ grid(30,5,crest)
 start('fin')
 def fin(u,v):
     w=(v-.5)*m.sin(u*m.pi)**.75
-    return -30*u+5*w,-12*u+13*w+3*m.sin(6*u),17*u+10*w,4,.37+.42*v+.23*m.cos(v*40)
-grid(12,12,fin)
+    return -26*u+5*w,-9*u+14*w+2*m.sin(6*u),13*u+8*w,u,v
+skin(12,14,fin)
 start('veil')
 for s in [-1,1]:
     def tail(u,v):
-        f=m.sin(m.pi*u)**.72
-        w=f*(.5-v)
-        x=-u*(40+19*v)+5*w
-        y=s*(1.3+u*(4+17*v)+5*f+4*v*f)
-        z=3*m.sin(6*u)*u+3.6*w
-        c=1
-        return x,y,z,c,.57+.49*u+.20*m.sin(51*v)+.12*m.cos(7*u)
-    grid(18,16,tail)
-bead((0,0,0),(4,3.2,2.6),4)
+        # A forked caudal fan: the membrane runs continuously to the root.
+        f=m.sin(m.pi*u)
+        x=-u*(25+19*v**1.8)+2*m.sin(3*v)*f
+        y=s*(1.15*(1-u)+u*(1+18*v)+f*(.4+6*v))
+        z=2.8*m.sin(6*u)*u+1.5*(v-.5)*f
+        return x,y,z,u,v
+    skin(18,19,tail)
 # A ribbed paper envelope lit from within, with bronze rims and a hanging knot.
 start('sky')
 def lathe(rings,c):
@@ -215,6 +192,37 @@ for name,count in [('silver',210),('lanternglint',37),('wake',26)]:
                     m.sin(m.pi*u)*width*(v*2-1+.4*m.cos(j)),6,1)
         grid(3,1,facet)
 
+# Several independently swaying sprays, with a shaped midrib and edge light.
+start('willow')
+for twig in range(9):
+    x0=rng.uniform(-210,210)
+    length=rng.uniform(115,392)
+    wind=rng.uniform(-98,98)
+    def tipline(u):
+        return x0+wind*u*u+10*m.sin(u*4+twig),-length*u,18*m.sin(3*u+twig)
+    def stem(u,v):
+        x,y,z=tipline(u)
+        return x+(v-.5)*2.4,y,z,12,.18
+    grid(11,1,stem)
+    for j in range(12):
+        x,y,z=tipline((j+.42)/12)
+        side=1 if j%2 else -1
+        reach=rng.uniform(27,60)*side
+        droop=rng.uniform(60,117)
+        def willow(u,v):
+            bow=m.sin(m.pi*u)
+            return (x+reach*(u+.32*bow)+12*bow*(v-.5),y-droop*u*u,
+                    z+bow*(6+9*abs(v-.5))+u*reach*.36,12,.095+.15*v+.26*u**6)
+        grid(7,2,willow)
+# A broken horizontal silhouette, stretched away from the contact point.
+start('mirror')
+for j in range(56):
+    z=j*2.7
+    cx=rng.uniform(-6,6)
+    d=rng.uniform(17,46)*(.5+.5*m.sin((j+1)/58*m.pi)**.4)
+    def facet(u,v):
+        return cx+d*(u*2-1),0,z+1.3*m.sin(7*u+j)+v*1.92*m.sin(u*m.pi)**.45,6,1
+    grid(6,1,facet)
 with (out/'koi.dat').open('wb') as stream:
     stream.write(pack('>II',0x4a4e3031,len(shapes)))
     for name,vertices,faces in shapes:

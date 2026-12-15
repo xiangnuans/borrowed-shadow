@@ -11,6 +11,17 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
         private fun ease(t:Float)=t.coerceIn(0f,1f).let{it*it*(3f-2f*it)}
         private data class Point(val x:Float,val y:Float,val z:Float)
         private fun orbit(r:CanalRun,i:Int,t:Float):Point {
+            val p=arc(r,i,t)
+            // The dragon holds the upper left. Curve the shoal underneath
+            // its chin, with the tallest jump on the open side of the arch.
+            val depth=PondOptics.EYE_Z-p.z
+            val right=ease((p.x/depth-.085f)/.155f)
+            val shoulder=.085f*depth
+            if(p.y<=shoulder)return p
+            val rise=(.041f+.177f*right)*depth
+            return p.copy(y=shoulder+rise*tanh((p.y-shoulder)/rise))
+        }
+        private fun arc(r:CanalRun,i:Int,t:Float):Point {
             // Offset the surges, then let each fish skim the water at the
             // bottom of its arc. Keep the first leap continuous when the hand moves.
             val cycle=1.22f*t-i*(2f*PI.toFloat()/COUNT)-.74f
@@ -45,9 +56,9 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
             // Stagger the fish. The first one launches from the pearl,
             // the others break the water where the player dipped it.
             val fromX=if(i==0) r.leapX-.045f else r.leapX+.036f*sin(i*17f)
-            val fromY=if(i==0) r.y-.041f else -.174f
+            val fromY=if(i==0) r.leapY-.041f else -.174f
             val crest=sin(PI.toFloat()*(u/1.48f).coerceIn(0f,1f))
-            return Point(fromX+(x-fromX)*k-.094f*crest,
+            return Point(fromX+(x-fromX)*k+(if(i==0).102f else -.094f)*crest,
                 max(-.174f,fromY+(y-fromY)*k+.189f*crest),
                 r.leapZ+(z-r.leapZ)*k+.046f*crest)
         }

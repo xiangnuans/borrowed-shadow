@@ -400,7 +400,9 @@ internal class CanalWorld(context:Context){
     private val paw=part(dragon,"paw").at(-.031f,-.115f,-.045f)
     private val shadow=part(room,"head",ink)
     private val bite=part(shadow,"jaw",ink).at(.042f,-.013f,0f)
-    private val motherOfPearl=litFinish(0xffb549,.21f,.12f).apply{
+    // On replay, replacing the pearl's ModelComponent releases its exclusive
+    // material. Give every LURE entry a fresh instance, keeping the same drag target.
+    private fun motherOfPearl()=litFinish(0xffb549,.21f,.12f).apply{
         setEmissiveColor(Color4(.52f,.225f,.033f,1f))
     }
     private val pearl=space.model(sphere,lamp)
@@ -801,7 +803,7 @@ internal class CanalWorld(context:Context){
             }
             if(r.act==Act.LURE || r.act==Act.TEASE){
                 val caught=r.act==Act.LURE
-                pearl.components.set(ModelComponent(sphere,if(caught)motherOfPearl else lamp))
+                pearl.components.set(ModelComponent(sphere,if(caught)motherOfPearl() else lamp))
                 pearlLight.enabled=caught
                 pearlGlint.enabled=caught
             }

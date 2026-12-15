@@ -19,3 +19,13 @@ python3 tools/mix-recording.py
 ```
 
 check 只渲染九个采样帧。录制过程使用无窗口 Chrome 和 Metal，适用于 macOS。声音由游戏事件触发的本地采样合成。
+
+## 模拟器重玩检查
+
+第一局通关后，让游戏保持在前台。在仓库根目录运行下面的命令，将 PORT 换成 adb devices 列出的模拟器端口。
+
+```sh
+adb -s emulator-PORT shell sh < tools/river/replay-check.sh
+```
+
+脚本通过空格触发重玩，重新点亮三莲，先试一次过早提珠，再等鱼咬住月珠后提起。检查第二次进入 LURE 时材质仍有效，并要求同一进程再次达到 DONE。此检查覆盖空间渲染和键盘路径，手势需要另用头显验证。

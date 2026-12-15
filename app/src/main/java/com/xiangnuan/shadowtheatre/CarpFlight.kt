@@ -16,6 +16,18 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
             val x=radius*cos(a)+.48f*r.shoalX
             val y=.069f+.49f*r.shoalY+.179f*sin(a)+.034f*sin(2*a)
             val z=-.014f+.44f*r.shoalZ+.188f*sin(a+.62f)
+            // Leave room between the fish even at a pause or a sharp turn.
+            if(r.act==Act.DONE && r.trace.strength>.001f){
+                val lag=8+i*14
+                val p=r.trace.behind(lag)
+                val next=r.trace.behind(lag-2)
+                val advance=((t-r.leapTime)/.018f).coerceIn(0f,1f)
+                val weight=.85f*r.trace.strength*ease((r.age-i*.075f)/.38f)
+                val tx=p.x+(next.x-p.x)*advance+.041f*cos(a)
+                val ty=p.y+(next.y-p.y)*advance+.038f*sin(a)+.018f
+                val tz=p.z+(next.z-p.z)*advance+.049f*sin(a+.62f)
+                return Point(x+(tx-x)*weight,y+(ty-y)*weight,z+(tz-z)*weight)
+            }
             val u=t-i*.201f
             val k=ease(u/1.48f)
             // Stagger the fish. The first one launches from the pearl,

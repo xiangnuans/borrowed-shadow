@@ -178,7 +178,21 @@ internal class CanalWorld(context:Context){
     private val ripples=List(3){school.model(ring,if(it==1)blue else lamp)}
     private val spray=List(21){school.model(sphere,if(it%3==0)blue else lamp)}
     private val lureLight=school.model(soft,candle)
+    private val pearlInk=List(23){school.model(sphere,if(it%4==0)amber else lamp)}
     private fun fishLight(r:CanalRun){
+        pearlInk.forEachIndexed{i,spark->
+            val ink=r.trace.strength
+            if(ink<.025f){
+                spark.at(0f,-8f,0f)
+            }else{
+                val p=r.trace.behind(i*4)
+                val fade=1f-i/24f
+                val phase=r.time*4f+i*2.4f
+                val drift=.012f*(1f-fade)
+                spark.at(p.x+drift*cos(phase),p.y+drift*sin(phase),p.z)
+                    .size(ink*fade*(.119f+.043f*cos(phase)))
+            }
+        }
         fish.forEach{it.swim(r)}
         val wet=r.act==Act.LURE && (r.dipped || r.startled>0f)
         val rising=r.act==Act.LEAP
@@ -301,6 +315,7 @@ internal class CanalWorld(context:Context){
         val seed=base.model(sphere,lamp)
         val glow=base.model(soft,candle).turn(x=90f).at(0f,.03f,.009f)
         val reflected=base.model(soft,candle).at(0f,-.004f,.045f)
+        val wave=base.model(ring,lamp)
         var bright=false
         fun draw(run:CanalRun,i:Int){
             val place=CanalRun.pools[i]
@@ -309,15 +324,22 @@ internal class CanalWorld(context:Context){
             val k=if(lit)smooth(since/.72f)else 0f
             val vx=place.x-run.boatX;val vz=place.z-run.boatZ
             val dist=hypot(vx,vz)
-            val drift=.075f*(1-dist/.19f).coerceAtLeast(0f)
+            val approach=smooth(1f-dist/.245f)
+            val drift=.061f*smooth(1f-dist/.112f)
+            val breath=.5f+.5f*sin(run.time*3.2f+i*2.1f)
+            val spark=(1f-k)*(.013f+.009f*breath+.029f*approach)
+            val spread=if(lit) smooth(since/.95f) else 0f
+            val radius=if(lit) .85f+3.15f*spread else .76f+.24f*breath+.40f*approach
+            wave.at(0f,if(spread>=1f)-8f else -.002f-.006f*spread,0f)
+                .size(radius,.45f,radius)
             base.at(place.x+drift*(if(i==0)-1 else 1),-.19f+.003f*sin(run.time*2.7f+i),place.z+drift*.41f)
             if(lit!=bright){
                 bright=lit
                 petals.forEach{e->e.components.set(ModelComponent(parts.getValue("petal").first(),if(lit)enamel else bud))}
             }
-            glow.size(.001f+k*(.074f+.005f*sin(run.time*7+i)))
-            reflected.size(.001f+.053f*k,1f,.001f+(.15f+.02f*cos(run.time*4+i))*k)
-            seed.at(0f,.027f,0f).size(.12f+.45f*k,.22f+.77f*k,.12f+.45f*k)
+            glow.size(spark+k*(.074f+.005f*sin(run.time*7+i)))
+            reflected.size(spark+.053f*k,1f,2f*spark+(.15f+.02f*cos(run.time*4+i))*k)
+            seed.at(0f,.027f+spark*.45f,0f).size(.12f+.45f*k,.22f+.77f*k,.12f+.45f*k)
             petals.forEachIndexed{j,p->p.turn(z=42f-(if(j<8)54f else 30f)*k+1.8f*sin(run.time*2+j))}
         }
     }

@@ -46,6 +46,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         private set
     var leapZ=0f
         private set
+    val trace = PearlTrace()
     var shoalX=0f
         private set
     var shoalY=0f
@@ -68,6 +69,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     }
     private fun setPearl(a:Float,b:Float,c:Float){x=a;y=b;z=c}
     fun reset(){
+        trace.clear(0f,0f,0f)
         beat=ButterflyBeat()
         escapeFrom=null; shoalX=0f; shoalY=0f; shoalZ=0f
         dipped=false; bite=false; ripples=0; startled=0f
@@ -136,6 +138,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         if(act>=Act.RETURN)flightTime+=dt
         if(act>=Act.LEAP)leapTime+=dt
         if(act==Act.DONE){
+            trace.step(x,y,z,dt)
             shoalX+=(x-shoalX)*follow
             shoalY+=(y-shoalY)*follow
             shoalZ+=(z-shoalZ)*follow
@@ -218,7 +221,10 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
                     }
                 }
             }
-            Act.LEAP -> if(age>=2.45f)enter(Act.DONE,Cue.Catch)
+            Act.LEAP -> if(age>=2.45f){
+                trace.clear(x,y,z)
+                enter(Act.DONE,Cue.Catch)
+            }
             Act.DONE -> Unit
         }
     }
@@ -235,11 +241,19 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             else -> "捏珠靠近鼻尖"
         }
         Act.POUNCE -> "快躲！"
-        Act.STOLEN -> "重新捏珠 · 向右下方拽"
-        Act.TEA -> "将龙珠放入茶盏"
+        Act.STOLEN -> when {
+            tension>.65f -> "快松口了 · 再拽一下"
+            active -> "向右下方拽"
+            else -> "松手再捏 · 向右下方拽"
+        }
+        Act.TEA -> if(z<=-.098f) "往回收一点" else "捏珠入盏"
         Act.CROSS -> ""
         Act.BOAT -> "拖珠引船 · 莲灯  $lit / 3"
-        Act.MOON -> "把水中的月亮举回天上"
+        Act.MOON -> when {
+            y>.16f && x>=.075f -> "向左靠近月心"
+            y>.16f && x<=-.075f -> "向右靠近月心"
+            else -> "把水中的月亮举回天上"
+        }
         Act.RETURN -> ""
         Act.LURE -> when{
             bite -> "咬住了 · 向上提珠"
@@ -248,6 +262,6 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             else -> "把月珠轻轻放到水面"
         }
         Act.LEAP -> ""
-        Act.DONE -> "拖珠引鱼 · 点此重游"
+        Act.DONE -> if(trace.strength>.15f) "七鲤随笔 · 点此重游" else "执珠画一笔 · 点此重游"
     }
 }

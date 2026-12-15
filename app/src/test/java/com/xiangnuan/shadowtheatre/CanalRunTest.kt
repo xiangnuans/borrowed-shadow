@@ -75,6 +75,29 @@ class CanalRunTest {
         assertEquals(Act.LURE,act)
         assertFalse(active)
     }
+    @Test fun inkRemembersTurnsThenFadesAndClears(){
+        val r=CanalRun();r.summon()
+        r.aim(0f,-.14f,0f);r.waitSteps(110)
+        r.aim(0f,.12f,0f);r.waitSteps(230)
+        assertEquals(0f,r.trace.strength,0f)
+        r.aim(-.26f,.09f,.12f);r.waitSteps(52)
+        r.aim(.26f,.14f,-.04f);r.waitSteps(58)
+        assertTrue(r.trace.behind(0).x>.21f)
+        assertTrue(r.trace.behind(58).x<-.21f)
+        assertTrue(r.trace.behind(58).z>.10f)
+        assertTrue(CarpFlight.at(r,0)!!.x>CarpFlight.at(r,4)!!.x)
+        r.release();r.waitSteps(240)
+        assertTrue(r.trace.strength<.01f)
+        r.reset()
+        assertEquals(0f,r.trace.behind(58).z,0f)
+    }
+    @Test fun moonGuidesBackFromEitherSide(){
+        val r=CanalRun();r.sail()
+        for(p in CanalRun.pools){r.aim(p.x,r.y,p.z);r.waitSteps(205)}
+        r.aim(-.22f,.26f,0f);assertTrue(r.hint.contains("向右"))
+        r.aim(.22f,.26f,0f);assertTrue(r.hint.contains("向左"))
+        r.aim(0f,.26f,0f);assertEquals(Act.RETURN,r.act)
+    }
     @Test fun noAutomaticWinOrBite(){
         val r=CanalRun();r.summon()
         r.waitSteps(2000)

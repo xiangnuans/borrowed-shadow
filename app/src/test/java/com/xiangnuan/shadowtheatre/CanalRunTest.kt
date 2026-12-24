@@ -54,6 +54,7 @@ class CanalRunTest {
             r.waitSteps(100)
             assertEquals(order,Act.MOON,r.act)
             assertEquals(3,events.count{it==Cue.Lantern})
+            assertEquals(order,r.melody.joinToString(""))
             r.aim(.25f,.26f,0f);r.release();r.waitSteps(100)
             assertEquals(Act.MOON,r.act)
             assertEquals(-.158f,r.y,.002f)
@@ -62,7 +63,19 @@ class CanalRunTest {
             r.aim(0f,-.14f,0f);r.waitSteps(110)
             r.aim(0f,.12f,0f);r.waitSteps(235)
             assertEquals(Act.DONE,r.act)
+            r.begin()
+            repeat(3){r.drag(0f,.04f,0f)}
+            repeat(4){r.drag(-.04f,0f,0f)}
+            repeat(5){r.drag(0f,-.04f,0f)}
+            repeat(4){r.drag(.04f,0f,0f)}
+            repeat(2){r.drag(0f,.04f,0f)}
+            assertEquals(1,r.seal.count)
+            r.waitSteps(150)
+            assertEquals(3,r.echo)
+            assertEquals(7,events.count{it==Cue.Lantern})
+            assertEquals(7,(0..6).map{CarpFlight.at(r,it)!!.x}.distinct().size)
             r.reset();assertEquals(Act.TEASE,r.act);assertEquals(0,r.lit)
+            assertEquals(0,r.seal.count);assertEquals(0,r.echo)
         }
     }
     private fun CanalRun.summon(){

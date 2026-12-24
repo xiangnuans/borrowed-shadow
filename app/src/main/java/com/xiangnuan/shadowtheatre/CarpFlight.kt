@@ -11,7 +11,16 @@ internal data class CarpFlight(val x:Float,val y:Float,val z:Float,val yaw:Float
         private fun ease(t:Float)=t.coerceIn(0f,1f).let{it*it*(3f-2f*it)}
         private data class Point(val x:Float,val y:Float,val z:Float)
         private fun orbit(r:CanalRun,i:Int,t:Float):Point {
-            val path=arc(r,i,t)
+            val free=arc(r,i,t)
+            val k=r.seal.weight
+            val path=if(k<=0f)free else {
+                val a=i*(2f*PI.toFloat()/COUNT)+r.seal.direction*(r.seal.age+t-r.leapTime)*1.16f
+                // A tilted living wreath below the dragon, in front of the bridge.
+                val x=.057f+.209f*cos(a)
+                val y=.006f+.114f*sin(a)
+                val z=.044f+.062f*sin(a)+.022f*cos(2*a)
+                Point(free.x+(x-free.x)*k,free.y+(y-free.y)*k,free.z+(z-free.z)*k)
+            }
             // After launch the flower heads have settled. Clear the shifted
             // petals and the cabin on a continuous arc, retaining the hand's X/Z.
             val p=if(path.y<-.05f && t>2.15f){

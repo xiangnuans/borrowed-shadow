@@ -51,6 +51,12 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     var leapZ=0f
         private set
     val trace = PearlTrace()
+    val seal = MoonSeal()
+    val melody = IntArray(3)
+    var echo = 0
+        private set
+    var grip = 0f
+        private set
     var shoalX=0f
         private set
     var shoalY=0f
@@ -74,6 +80,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     private fun setPearl(a:Float,b:Float,c:Float){x=a;y=b;z=c}
     fun reset(){
         trace.clear(0f,0f,0f)
+        seal.reset();melody.fill(0);echo=0;grip=0f
         beat=ButterflyBeat()
         escapeFrom=null; shoalX=0f; shoalY=0f; shoalZ=0f
         dipped=false; bite=false; ripples=0; startled=0f
@@ -83,8 +90,12 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         boatX=0f;boatZ=.06f;speedX=0f;speedZ=0f;facing=0f
         setPearl(.10f,0f,0f); enter(Act.TEASE,Cue.Retry)
     }
-    fun begin(){active=true}
+    fun begin(){
+        if(!active && act==Act.DONE)seal.begin(x,y)
+        active=true
+    }
     fun release(){
+        seal.release()
         active=false
         if(act==Act.STOLEN&&tension>0f){tension=0f;cue(Cue.Drop)}
     }
@@ -115,6 +126,10 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
                 val depth=(z+dz).coerceIn(-.06f,.15f)
                 setPearl((x+dx).coerceIn(-.28f,.28f),
                     (y+dy).coerceIn(-.148f,PondOptics.liftLimit(depth)),depth)
+                if(act==Act.DONE && seal.sample(x,y)){
+                    echo=0
+                    cue(Cue.Harbour)
+                }
                 if(act==Act.LURE){
                     if(!dipped && y<=-.115f){
                         dipped=true
@@ -140,6 +155,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
     }
     fun tick(dt:Float){
         time+=dt;age+=dt
+        grip+=((if(active)1f else 0f)-grip)*(1-exp(-dt*18f))
         if(act<Act.BOAT)beat.tick(this,dt,cue)
         val follow=1f-exp(-dt*7f)
         if(act>=Act.RETURN)flightTime+=dt
@@ -149,6 +165,11 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             shoalY=y
         }
         if(act==Act.DONE){
+            seal.tick(dt)
+            if(seal.count>0 && echo<3 && seal.age>=.48f+echo*.42f){
+                echo++
+                cue(Cue.Lantern)
+            }
             trace.step(x,y,z,dt)
             shoalX+=(x-shoalX)*follow
             shoalY+=(y-shoalY)*follow
@@ -208,7 +229,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
                 boatZ=(boatZ+speedZ*dt).coerceIn(-.26f,.22f)
                 pools.forEachIndexed { i,p ->
                     if(litAt[i]<0f&&hypot(p.x-boatX,p.z-boatZ)<.082f){
-                        litAt[i]=time;lastBloom=time;lit++;cue(Cue.Lantern)
+                        melody[lit]=i;litAt[i]=time;lastBloom=time;lit++;cue(Cue.Lantern)
                     }
                 }
                 if(lit==3&&time-lastBloom>.95f){
@@ -262,6 +283,7 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
         Act.CROSS -> ""
         Act.BOAT -> "拖珠引船 · 莲灯  $lit / 3"
         Act.MOON -> when {
+            y>.16f && x<=-.075f -> "向右靠近月心"
             y>.16f && x>=.075f -> "向左靠近月心"
             y>.16f && x<=-.075f -> "向右靠近月心"
             else -> "把水中的月亮举回天上"
@@ -274,6 +296,10 @@ internal class CanalRun(private val cue: (Cue) -> Unit = {}) {
             else -> "把月珠轻轻放到水面"
         }
         Act.LEAP -> ""
-        Act.DONE -> if(trace.strength>.15f) "七鲤随笔 · 点此重游" else "执珠画一笔 · 点此重游"
+        Act.DONE -> when {
+            seal.age<4.8f -> "七鲤抱月 · 听莲灯回奏"
+            trace.strength>.15f -> "连成一圈 · 点此重游"
+            else -> "捏珠画圆 · 点此重游"
+        }
     }
 }

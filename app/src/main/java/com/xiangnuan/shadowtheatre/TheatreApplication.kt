@@ -7,7 +7,13 @@ import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
 import com.pico.spatial.ui.foundation.dsl.launch
 import com.pico.spatial.ui.platform.stub.SpatialLaunchActivity
 
-class LaunchActivity : SpatialLaunchActivity()
+class LaunchActivity : SpatialLaunchActivity() {
+    companion object {
+        val foreground=androidx.compose.runtime.mutableStateOf(false)
+    }
+    override fun onResume(){super.onResume();foreground.value=true}
+    override fun onPause(){foreground.value=false;super.onPause()}
+}
 
 class TheatreApplication : Application() {
     override fun onCreate() {

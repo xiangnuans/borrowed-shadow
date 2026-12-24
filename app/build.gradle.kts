@@ -12,8 +12,8 @@ android {
         applicationId = "com.xiangnuan.shadowtheatre"
         minSdk = 35
         targetSdk = 35
-        versionCode = 15
-        versionName = "2.4"
+        versionCode = 18
+        versionName = "2.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters.add("arm64-v8a") }
@@ -44,6 +44,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.spatial.bom))
     implementation(libs.spatial.core)
+    implementation(libs.spatial.ui.tracking)
     implementation(libs.spatial.ui.platform)
     implementation(libs.spatial.ui.foundation)
     implementation(libs.spatial.ui.design)

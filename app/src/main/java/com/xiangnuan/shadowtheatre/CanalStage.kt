@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -31,12 +33,33 @@ internal fun CanalStage(){
     val density=LocalDensity.current
     val length=LocalPhysicalLengthConverter.current
     val sound=remember { TheatreSounds(context) }
-    DisposableEffect(sound){onDispose{sound.close()}}
-    val run=remember { CanalRun(sound::play) }
+    val score=remember { CanalScore(context) }
+    val foreground=LaunchActivity.foreground.value
+    var music by remember { mutableStateOf(true) }
+    DisposableEffect(sound){onDispose{score.close();sound.close()}}
+    val run=remember {
+        lateinit var game:CanalRun
+        game=CanalRun { cue -> if(!score.play(cue,game))sound.play(cue) }
+        game
+    }
+    LaunchedEffect(foreground){
+        score.resume(foreground)
+        sound.resume(foreground)
+        if(!foreground)run.release()
+    }
     var hint by remember { mutableStateOf(run.hint) }
     var layer by remember { mutableStateOf<CanalWorld?>(null) }
-    LaunchedEffect(layer){
+    var alignment by remember { mutableIntStateOf(0) }
+    LaunchedEffect(layer,alignment,foreground){
+        if(!foreground)return@LaunchedEffect
         val world=layer?:return@LaunchedEffect
+        run.release()
+        world.hideForAlignment()
+        hint="请平视前方，稍候片刻"
+        val seat=audienceSeat()
+        world.place(seat)
+        hint=run.hint
+        Log.i("Canal","Aligned stable head pose")
         var last=withFrameNanos{it}
         var old:Act?=null
         var pending=0f
@@ -50,6 +73,7 @@ internal fun CanalStage(){
                 old=run.act
                 Log.i("Canal","act=$old lit=${run.lit} misses=${run.misses}")
             }
+            score.mix(run,music)
             world.draw(run)
         }
     }
@@ -57,7 +81,10 @@ internal fun CanalStage(){
         fun meters(v:Float)=with(density){length.dpToLength(v.toDp(),LengthUnit.Meters)}
         detectSpatialDragGesture(context,
             targetedToEntity=TargetEntity.any{it.getName()=="canal-pearl"},
-            onDragStart={_,_->run.begin()},
+            onDragStart={_,_->
+                run.begin()
+                sound.play(Cue.Lock)
+            },
             onDragEnd={run.release()},
             onDragCancel={run.release()}
         ){value->
@@ -66,6 +93,7 @@ internal fun CanalStage(){
         }
     },initial={content,panels->
         val world=CanalWorld(context)
+        world.hideForAlignment()
         content.addEntity(world.root)
         panels.entity(id="guide")?.let{world.attach(it)}
         layer=world
@@ -73,6 +101,8 @@ internal fun CanalStage(){
         AttachmentPanel(id="guide"){
             val request=remember{FocusRequester()}
             LaunchedEffect(Unit){request.requestFocus()}
+            val canAlign=hint.isNotEmpty() && run.act==Act.TEASE
+            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
             Box(Modifier.focusRequester(request).onPreviewKeyEvent{event->
                 if(event.type!=KeyEventType.KeyDown)return@onPreviewKeyEvent false
                 val d=CanalRun.STEP
@@ -88,13 +118,25 @@ internal fun CanalStage(){
                     Key.W -> move(0f,0f,-d)
                     Key.S -> move(0f,0f,d)
                     Key.Spacebar -> if(run.act==Act.DONE) run.reset() else run.release()
+                    Key.M -> music=!music
+                    Key.R -> alignment++
                     Key.Tab -> run.angle=if(run.angle==0f) -22f else 0f
                     else -> return@onPreviewKeyEvent false
                 };true
-            }.focusable().clickable(enabled=run.act==Act.DONE){run.reset()}
+            }.focusable().clickable(enabled=canAlign || run.act==Act.DONE){
+                if(run.act==Act.DONE && run.seal.age>=4.8f) run.reset() else if(run.act==Act.TEASE) alignment++
+            }
                 .background(if(hint.isEmpty())Color.Transparent else Color(0xcb171a1b),RoundedCornerShape(20.dp))
                 .padding(horizontal=17.dp,vertical=7.dp)){
-                Text(hint,color=Color(0xffffe2ad),fontSize=17.sp)
+                Text(if(canAlign) "$hint · 点此归位" else hint,color=Color(0xffffe2ad),fontSize=17.sp)
+            }
+            if(hint.isNotEmpty()){
+                Box(Modifier.clickable{music=!music}
+                    .background(Color(0xcb171a1b),RoundedCornerShape(20.dp))
+                    .padding(horizontal=12.dp,vertical=7.dp)){
+                    Text(if(music)"♫ 配乐" else "配乐关",color=Color(0xffffe2ad),fontSize=17.sp)
+                }
+            }
             }
         }
     })

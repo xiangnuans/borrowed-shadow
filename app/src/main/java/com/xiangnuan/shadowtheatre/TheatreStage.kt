@@ -447,5 +447,6 @@ internal class TheatreSounds(context: Context) : AutoCloseable {
         Log.i("ShadowTheatre", "cue=${cue.name} stream=$stream")
     }
 
+    fun resume(active:Boolean){if(active)pool.autoResume() else pool.autoPause()}
     override fun close() = pool.release()
 }

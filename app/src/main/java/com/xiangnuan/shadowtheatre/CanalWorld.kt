@@ -65,7 +65,15 @@ private fun readParts(context:Context,file:String="canal-mesh.dat"):Map<String,L
 
 internal class CanalWorld(context:Context){
     val root=Entity()
-    private val space=root.child().at(0f,1.59f,-.94f)
+    private val space=root.child().at(0f,0f,-StageSeat.DISTANCE).apply { enabled=false }
+    // Keep the attachment alive. Disabling its parent drops panel focus on OS 6.
+    fun hideForAlignment() { space.enabled = false }
+
+    fun place(seat:StageSeat){
+        root.at(seat.x,seat.y,seat.z).turn(y=seat.yaw)
+        space.enabled=true
+
+    }
     private val room=space.child()
     private val canal=space.child()
     private val parts=readParts(context)
@@ -106,9 +114,9 @@ internal class CanalWorld(context:Context){
         fun light(color:Int,lux:Float,tilt:Float,yaw:Float,rig:Entity=stageRig){
             rig.child().turn(tilt,yaw).components.set(DirectionalLightComponent(pigment(color),lux,false))
         }
-        light(0xffdfb9, 910f, -36f, 28f)
-        light(0xb9ddda, 305f, -19f, -54f)
-        light(0xffbb74, 960f, -35f, 149f)
+        light(0xffe4c8, 1350f, -36f, 28f)
+        light(0xb9ddda, 540f, -19f, -54f)
+        light(0xffc98b, 1490f, -35f, 149f)
         light(0xffdbb0,1100f,-29f,38f,moonRig)
         light(0x90cfe7,650f,-20f,-57f,moonRig)
         light(0xbef5ff,2450f,-44f,165f,moonRig)
@@ -305,7 +313,13 @@ internal class CanalWorld(context:Context){
     private fun fishLight(r:CanalRun){
         pearlInk.forEachIndexed{i,spark->
             val ink=r.trace.strength
-            if(ink<.025f){
+            val seal=r.seal.weight
+            if(seal>.01f){
+                val a=i*2f*PI.toFloat()/pearlInk.size+r.seal.direction*r.seal.age*.68f
+                val pulse=.5f+.5f*cos(3*a-r.time*5f)
+                spark.at(.057f+.178f*cos(a),.006f+.093f*sin(a),.044f+.062f*sin(a))
+                    .size(seal*(.045f+.098f*pulse))
+            }else if(ink<.025f){
                 spark.at(0f,-8f,0f)
             }else{
                 val p=r.trace.behind(i*4)
@@ -333,6 +347,13 @@ internal class CanalWorld(context:Context){
         firstBreak.draw(age,r.leapX,r.leapZ,1.18f)
         secondBreak.draw(age-.51f,r.leapX-.037f,r.leapZ+.016f,.78f)
         spray.forEachIndexed{i,e->
+            if(r.seal.weight>.01f){
+                val a=i*2f*PI.toFloat()/spray.size-r.seal.direction*r.seal.age*.51f
+                val size=r.seal.weight*(.052f+.063f*cos(a*4+4*r.time).pow(2))
+                e.at(.057f+.246f*cos(a),.006f+.138f*sin(a),.044f+.062f*sin(a))
+                    .turn(z=a*57.3f).size(size,2f*size,size)
+                return@forEachIndexed
+            }
             val t=age-(i%7)*.18f
             val a=i*2.39996f
             val velocity=.57f+.39f*cos(a*3f)+.19f*cos(a*5f)
@@ -400,19 +421,49 @@ internal class CanalWorld(context:Context){
     private val paw=part(dragon,"paw").at(-.031f,-.115f,-.045f)
     private val shadow=part(room,"head",ink)
     private val bite=part(shadow,"jaw",ink).at(.042f,-.013f,0f)
-    // On replay, replacing the pearl's ModelComponent releases its exclusive
-    // material. Give every LURE entry a fresh instance, keeping the same drag target.
+    // A single material and gesture target survive all scene changes and replays.
     private fun motherOfPearl()=litFinish(0xffb549,.21f,.12f).apply{
         setEmissiveColor(Color4(.52f,.225f,.033f,1f))
     }
-    private val pearl=space.model(sphere,lamp)
+    private val pearl=space.model(sphere,motherOfPearl())
     private val pearlLight=pearl.model(sphere,flatFinish(0xfffce5)).at(-.006f,.009f,.014f).size(.14f)
     private val pearlGlint=pearl.model(sphere,flatFinish(0xffecaa)).at(.004f,-.009f,.0147f).size(.066f)
     private val shine=pearl.model(soft,candle).turn(x=90f).size(.063f)
     private val glint=room.model(soft,candle)
     private val filigree=pearl.model(ring,gold).size(.63f)
     private val halo=pearl.model(ring,amber).size(.76f)
-    private val cup=part(room,"cup").at(.232f,-.135f,0f).size(.62f)
+    private val cup=room.child().at(.232f,-.135f,0f)
+    private val glaze=litFinish(0xfff7ee,.24f,.075f).apply{
+        val map=TextureResource("celadon.png")
+        setBaseColorTexture(map)
+        setEmissiveTexture(map)
+        setEmissiveColor(Color4(.11f,.115f,.12f,1f))
+    }
+    private val bowl=cup.model(Celadon.mesh(false),glaze)
+    private val infusion=cup.model(Celadon.mesh(true),textured("infusion.png"))
+    private val lip=cup.model(ring,litFinish(0xe5af63,.28f,.57f))
+        .at(0f,.0009f,0f).size(2.28f,1.35f,2.28f)
+    private val steep=Crest(cup)
+    private val steamMat=veilMaterial("river-mist.png")
+    private val steam=List(3){cup.model(soft,steamMat).turn(x=90f)}
+    private val teaGleam=cup.model(soft,candle).at(0f,-.004f,0f)
+    private fun steepTea(r:CanalRun,fade:Float){
+        val t=r.time
+        val near=smooth(1f-hypot(r.x-.232f,r.y+.118f)/.25f)
+        val phase=(t*.71f)%1f
+        val radius=.008f+.063f*phase
+        steep.plane.at(0f,-.0052f,0f).size(radius,1f,radius)
+        steep.light((.19f+.66f*near)*sin(phase*PI.toFloat())*fade,true)
+        infusion.turn(y=9f*sin(.91f*t))
+        teaGleam.size(.015f+.065f*near,1f,.015f+.065f*near)
+        steamMat.setBaseColor(Color4(.94f,.84f,.64f,.14f*fade))
+        steam.forEachIndexed{i,s->
+            val u=(t*.36f+i/3f)%1f
+            val w=.001f+.075f*sin(u*PI.toFloat())
+            s.at(.017f*cos(t+i*2)+.025f*u,.011f+.119f*u,.009f*sin(i*2.4f))
+                .turn(x=90f,z=74f+17f*sin(t+i)).size(w,1f,w*.48f)
+        }
+    }
     private val overFlow=room.child()
     private val rippleMaterials=List(4){
         UnlitMaterial.create(BlendingMode.TRANSPARENT).apply{
@@ -427,13 +478,16 @@ internal class CanalWorld(context:Context){
     private val roomShadow=room.child()
     private val bodyShade=roomShadow.model(soft,dark).at(-.272f,-.207f,-.06f).size(.33f,1f,.19f)
     private val pawShade=roomShadow.model(soft,dark).at(OpeningStance.toeX,-.206f,OpeningStance.toeZ).size(.08f,1f,.068f)
-    private val porcelainBlue=flatFinish(0x254667)
     private val portal=room.child()
     private val reflection=Crest(canal)
     private val iris=shadow.model(sphere,amber).at(.074f,.016f,.096f).size(.67f,.22f,.74f)
     private val tail=part(shadow,"body",ink).turn(z=-27f)
     private val boat=part(canal,"boat")
     private val keel=canal.model(soft,dark)
+    // Same curved surface as the painted moon (872,79 in a 1672 x 941 atlas).
+    // A reticle at hand depth slips sideways under binocular parallax.
+    private val moonAngle=(872f/1672f-.5f)*1.68f
+    private val moonHeight=StageSeat.WATER_Y+2.75f*PondOptics.skyline(79f/941f)
     private val target=canal.model(ring,lamp).turn(x=90f)
     private val skyLamps=List(19){i->
         canal.model(fishMeshes.getValue("sky").first(),silk).size(.87f+(i%5)*.085f)
@@ -686,7 +740,14 @@ internal class CanalWorld(context:Context){
                 p.at(d*cos(a),.0004f*j+.0006f*cos(t*2f+j),d*sin(a))
                     .turn(y=-a*57.29578f+33f).size(1.15f-j*.20f)
             }
-            glow.size(spark+k*(.089f+.007f*sin(t*5)))
+            val order=if(run.act==Act.DONE)run.melody.indexOf(i) else -1
+            val echoTime=run.seal.age-.48f-order*.42f
+            val answer=if(order>=0 && echoTime in 0f..1f)sin(PI.toFloat()*sqrt(echoTime)) else 0f
+            glow.size(spark+k*(.089f+.007f*sin(t*5))+.102f*answer)
+            if(answer>0f){
+                wave.plane.size(.074f+.19f*echoTime,1f,.074f+.19f*echoTime)
+                wave.light(.98f*answer,true)
+            }
             reflected.size(spark+.055f*k,1f,2f*spark+(.15f+.02f*cos(t*4))*k)
             glints.plane.at(.005f*sin(t*2),.002f,.009f).size(.81f+.11f*cos(3*t),1f,.92f+.12f*sin(4*t))
             glints.light((.16f+.55f*k)*(.84f+.16f*cos(6*t)),true)
@@ -725,7 +786,7 @@ internal class CanalWorld(context:Context){
             val w=((v-edge)/(1f-edge)).coerceAtLeast(0f)
             val back=if(river)2.75f else 2.44f
             val distance=back/(1f+(if(river)7.35f else 6.32f)*w)
-            val floor=if(river)-.201f else -.209f
+            val floor=if(river) StageSeat.WATER_Y else StageSeat.DESK_Y
             // Match the aspect of the painted moon. Only the outer border
             // stretches to fill the peripheral view when the player turns.
             val elevation=when {
@@ -737,7 +798,7 @@ internal class CanalWorld(context:Context){
                 val u=i.toFloat()/cols
                 val rim=max(0f,(abs(u-.5f)-.435f)/.065f)
                 val a=(u-.5f)*(if(river)1.68f else 1.53f)+sign(u-.5f)*.52f*rim*rim
-                vertices.add(Vector3(distance*sin(a),height,.94f-distance*cos(a)))
+                vertices.add(Vector3(distance*sin(a),height,StageSeat.DISTANCE-distance*cos(a)))
                 uv.add(Vector2(u,1f-v))
                 if(i<cols&&j<rows){
                     val n=j*(cols+1)+i
@@ -761,22 +822,20 @@ internal class CanalWorld(context:Context){
             if(i>0)idx.addAll(listOf(0,i,i+1))
         }
         portal.model(MeshResource.createWithMeshModel(MeshModel(disk,idx,uv0=tex),name="portal"),textured("canal.jpg"))
-        listOf(-.037f,-.041f,-.099f).forEachIndexed{i,y->
-            cup.model(ring,porcelainBlue).size(if(i<2)3.74f else 2.51f,.33f,if(i<2)3.74f else 2.51f).at(0f,y,0f)
-        }
+        cupShadow.model(soft,dark).at(.232f,-.2065f,0f).size(.066f,1f,.064f)
         cupShadow.model(soft,dark).at(.23f,-.207f,.004f).size(.142f,1f,.116f)
         part(dragon,"body")
         curtainL=backdrop(room,"studio.jpg",false,1)
         curtainR=backdrop(room,"studio.jpg",false,2)
         desk=backdrop(room,"studio.jpg",false,3)
         pearl.setName("canal-pearl")
-        pearl.components.set(CollisionComponent(collisionShape=listOf(ShapeResource.createSphere(.043f)),physicsMaterial=PhysicsMaterialResource()))
+        pearl.components.set(CollisionComponent(collisionShape=listOf(ShapeResource.createSphere(.052f)),physicsMaterial=PhysicsMaterialResource()))
         pearl.components.set(InteractableComponent())
         pearl.components.set(HoverEffectComponent())
         draw(CanalRun())
     }
     fun attach(panel:Entity){
-        panel.at(.248f,1.942f,-.85f).size(1.17f)
+        panel.at(.248f,.30f,-.85f).size(1.17f)
         root.addChild(panel)
     }
     private var last:Act?=null
@@ -801,12 +860,6 @@ internal class CanalWorld(context:Context){
                 flowers.forEach{it.base.size(if(crossing).001f else 1f)}
                 if(!crossing)lake.at(0f,0f,0f)
             }
-            if(r.act==Act.LURE || r.act==Act.TEASE){
-                val caught=r.act==Act.LURE
-                pearl.components.set(ModelComponent(sphere,if(caught)motherOfPearl() else lamp))
-                pearlLight.enabled=caught
-                pearlGlint.enabled=caught
-            }
             room.enabled = !afloat
             canal.enabled = afloat || crossing
             finale.enabled = !afloat || r.act>=Act.RETURN
@@ -820,7 +873,12 @@ internal class CanalWorld(context:Context){
         if(afloat || crossing)surface(r)
         val flying=r.act==Act.RETURN
         val py=if(r.act==Act.MOON)-.158f+(r.y+.158f)*1.50f else r.y
-        if(flying){
+        if(flying && age<.52f){
+            val k=smooth(age/.52f)
+            val h=-.158f+(r.y+.158f)*1.50f
+            pearl.at(r.x+(.096f-r.x)*k,h+(moonHeight-h)*k,.03f-1.795f*k)
+                .size(.002f+1.77f*(1f-k))
+        }else if(flying){
             val u=smooth((age-5.24f)/.76f)
             pearl.at(.174f-.054f*u,if(u<=0f)-7f else .242f-.230f*u+.024f*sin(u*PI.toFloat()),.032f+.043f*u)
                 .size(.08f+1.22f*u)
@@ -837,12 +895,12 @@ internal class CanalWorld(context:Context){
         // Offset the emitter towards the viewer to avoid a hot spot in the eye.
         if(!afloat)pearlBounce.at(r.x,r.y,r.z+.082f)
         else pearlBounce.at(r.x-.105f,py+.116f,r.z+.153f)
-        filigree.turn(t*49f,t*32f)
-        halo.turn(-t*29f,t*53f)
+        filigree.turn(t*26f,t*19f)
+        halo.turn(-t*17f,t*31f)
         val detail=if(r.act>=Act.LURE).001f else 1f
         filigree.size(.63f*detail)
-        halo.size(.76f*detail)
-        shine.size(if(r.act>=Act.LURE).044f else .063f)
+        halo.size((.76f+.17f*r.grip+.23f*r.tension)*detail)
+        shine.size((if(r.act>=Act.LURE).044f else .061f)+.022f*r.grip+.019f*r.tension)
         if(!afloat){
             glint.at(r.x,-.205f,r.z).size(.13f+.24f*r.y)
             val blackout=if(r.beat.alive) smooth(r.beat.bloom/.26f)*
@@ -891,7 +949,8 @@ internal class CanalWorld(context:Context){
             desk.at(0f,if(tide.flood>=1f)-8f else 0f,0f)
             lake.at(0f,tide.washY,0f)
             val cupY=-.135f-.116f*tide.sink
-            cup.at(.232f,cupY,0f).size(.62f*(1f-.83f*tide.sink))
+            cup.at(.232f,cupY,0f).size(1f-.83f*tide.sink)
+            steepTea(r,1f-tide.spill)
             cupShadow.at(0f,-.20f*tide.sink,0f)
             roomShadow.at(0f,if(crossing)-.22f*smooth(age/.58f) else 0f,0f)
             val radius=.082f*tide.moon*(1-tide.sink)
@@ -922,7 +981,8 @@ internal class CanalWorld(context:Context){
             boat.at(r.boatX,-.188f+.002f*sin(t*2.7f),r.boatZ).size(.59f).turn(2f*sin(t*3),bow,1.5f*sin(t*2))
             keel.at(r.boatX,-.199f,r.boatZ).turn(y=bow).size(.155f,1f,.067f)
             flowers.forEachIndexed{i,f->f.draw(r,i)}
-            target.at(.028f,if(r.act==Act.MOON).427f else -9f,.03f).size(1.23f+.11f*sin(5*t))
+            target.at(2.72f*sin(moonAngle),if(r.act==Act.MOON)moonHeight-.015f else -9f,
+                StageSeat.DISTANCE-2.72f*cos(moonAngle)).size(3.94f+.22f*sin(3*t))
             reflection.plane.at(0f,-.195f,.03f).size(.076f+.017f*sin(4*t))
             reflection.light(if(r.act==Act.MOON).83f else 0f,true)
             dragon.at(0f,-8f,0f)

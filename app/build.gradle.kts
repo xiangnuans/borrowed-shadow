@@ -12,8 +12,8 @@ android {
         applicationId = "com.xiangnuan.shadowtheatre"
         minSdk = 35
         targetSdk = 35
-        versionCode = 18
-        versionName = "2.7"
+        versionCode = 19
+        versionName = "2.7.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters.add("arm64-v8a") }
